@@ -89,7 +89,7 @@ vCPU quota in any single region.
 | Script | What it does |
 | --- | --- |
 | `eval-go-9x9-8x128.sh` | Elo eval of the trained 8×128 Go net vs KataGo at fixed visits. |
-| `selfplay-go-9x9.sh` | AlphaZero-style self-play on top of the 8×128 distilled Go prior (the KataGo-parity ckpt). |
+| `selfplay-go-9x9.sh` | AlphaZero-style self-play on top of the 8×128 distilled Go prior (the ep 15 ckpt). |
 | `h2h-go-selfplay-vs-prior.sh` | Head-to-head: latest Go self-play ckpt vs the distilled prior (the vs-random eval saturated at 10/0/0). |
 | `calibrate-katago-vs-gnugo.sh` | Calibration match: KataGo@v200 vs GNU Go on 9×9, to anchor KataGo's absolute Elo. |
 | `calibrate-pachi.sh` | Calibration match: KataGo@v200 vs Pachi (GNU Go was too weak — swept 100/0). |

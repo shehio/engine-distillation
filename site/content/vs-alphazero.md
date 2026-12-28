@@ -1,6 +1,6 @@
 ---
 title: "Vs AlphaZero"
-subtitle: "same network · different training signal · ~10,000× less compute"
+subtitle: "same network · different training signal · ~2,500× fewer device-hours"
 next: "/next/"
 aliases:
   - /alphazero/
@@ -13,11 +13,11 @@ aliases:
 | approach | tabula-rasa self-play RL | supervised distillation from stockfish |
 | network | 20-block ResNet, 256 filters | **identical** (20×256) |
 | MCTS at training | 800 sims/move on agent's own search | none: stockfish provides targets |
-| training positions | ~3.5B (44M games × 80 moves) | 5M–30M |
-| training compute | 64 TPU-v2 × 9h + ~45k TPU-v1-hr self-play | 1 GPU × 5 h ≈ 5 GPU-hours (~10,000× less) |
+| training positions | ~3.5B (44M games × 80 moves) | 5M–46M |
+| training compute | 64 TPU-v2 × 9h + ~45k TPU-v1-hr self-play | 1 GPU × 18 h to the ep 14 ckpt (~2,500× fewer device-hours), plus CPU time for Stockfish labels |
 | eval MCTS sims | 800 training / many tens of thousands tournament | 800 routine / 4,000 on the search ablation |
 | teacher | none | stockfish d10 (~2,200) or d15 (~2,500), multipv=8, T=1 |
-| peak Elo | ~3,500–3,600 | **2,301** (R2 v2 d15 46M cosine ep 14 @ 4,000 sims vs UCI=1,800, CI [2,190, 2,601]; point estimate above 2,300; the confidence interval includes values below 2,300); same-run ep 4: 2,285 [2,177, 2,554]; 40×256 sibling R1 v2 ep 7: 2,209 [2,115, 2,389] |
+| peak Elo | ~3,500–3,600 | **about 2,150** (tightest eval 2,153, CI [2,084, 2,235]); best single reading 2,301 (R2 v2 d15 46M cosine ep 14 @ 4,000 sims vs UCI=1,800, CI [2,190, 2,601]); same-run ep 4: 2,285 [2,177, 2,554]; 40×256 sibling R1 v2 ep 7: 2,209 [2,115, 2,389] |
 
 ## What's Literally Identical
 
@@ -50,15 +50,16 @@ training; it watches Stockfish play ~50K of them (100K was the target;
 AlphaZero used 5,000 first-generation TPUs for self-play data
 generation and 64 second-generation TPUs for training, for ~9 hours.
 Conservatively, that's ~45,000 TPU-v1-hours plus ~576 TPU-v2-hours.
-Our supervised distillation runs cost ~5 hours on a single L4 or L40S
-GPU, roughly four orders of magnitude less.
+Our headline run took 18 hours on a single L40S to reach the ep 14
+checkpoint (30 hours for all 25 epochs), about 2,500 times fewer
+device-hours. That count leaves out the CPU fleet that generated the
+Stockfish labels, and the chips differ, so it is not a FLOP comparison.
 
 ### Data
 
 AZ's 44M self-play games × ~80 moves/game = ~3.5 billion training
-positions. The largest dataset we've trained on is ~30M positions,
-about 100× less. The 5M subsample used for the headline result is
-~700× less.
+positions. The largest dataset we've trained on, used for the headline
+result, is ~46M positions, about 75× less.
 
 ### Inference Search
 
@@ -66,7 +67,7 @@ AZ used 800 sims during training and many tens of thousands at
 competitive play. Our routine evals run at 800 sims; the
 [search ablation](/experiments/#search)
 showed that the same checkpoint scores +277 Elo when re-evaluated at
-4,000 sims, and we haven't pushed it further yet.
+4,000 sims. A later checkpoint was also evaluated at 8,000 sims (2,153).
 
 ## Why a Small Project Can Still Be Interesting
 
@@ -77,10 +78,11 @@ about which knob controls the ceiling:
 - **capacity** (40×256 vs 20×256) → ceiling is **not** in the network.
 - **search** (4,000 vs 800 sims) → ~280 Elo of the ceiling is in the
   eval budget, not the model.
-- **data** (full 30M positions, running) → tests whether the rest is
-  data-driven.
-- **self-play** (running) → tests the prior-plus-self-play idea
-  (Lc0 / AlphaZero) on top of an engine-distilled prior, on a single GPU.
+- **data** (30M vs 5M positions) → about +199 Elo, comparing different nets
+  and teachers ([details](/experiments/#data)).
+- **self-play** → the prior-plus-self-play idea (Lc0 / AlphaZero) on top of
+  an engine-distilled prior, on a single GPU. It regressed ungated and did
+  not climb when gated either.
 
 If we had AZ's compute we wouldn't run these experiments; we'd just
 do AZ's thing and report ~3,500 Elo. The interesting question for a

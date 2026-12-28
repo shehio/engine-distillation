@@ -6,7 +6,7 @@ title = "engine-distillation: Stockfish distilled into AlphaZero's network"
 canonifyURLs = true
 
 [params]
-  description = "Supervised distillation of Stockfish into AlphaZero's network: 2,301 Elo chess, with ablations and published negative results."
+  description = "Supervised distillation of Stockfish into AlphaZero's network: about 2,150 Elo chess, with ablations and published negative results."
 
 [markup]
   [markup.goldmark]

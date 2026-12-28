@@ -118,7 +118,7 @@ directory and the auto-eval daemon picks them up).
 `infra-eks/Dockerfile.train` is a single image used by both
 supervised training (`entrypoint-train.sh`) and self-play
 (`entrypoint-selfplay.sh`). Base: `pytorch/pytorch:2.5.1-cuda12.1-cudnn9`.
-Adds AWS CLI, Stockfish 17, and our editable packages via
+Adds AWS CLI, the distro's Stockfish (15.1 or older), and our editable packages via
 `pip install --no-deps -e .` (the `--no-deps` is critical; without
 it, pip reinstalls torch as a CPU wheel from PyPI and the CUDA image
 becomes useless). Build via CodeBuild:

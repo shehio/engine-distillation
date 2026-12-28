@@ -14,10 +14,10 @@ aliases:
 | approach | self-play RL (AlphaZero-style), accelerated by supervised warm-starts | supervised distillation from Stockfish + self-play attempt on top |
 | network | same AlphaZero family: ResNet, 19-plane history. Production T80 = 384×30 blocks (~120M params) | 20×256 (~24M params) or 40×256 (~50M); same architectural family |
 | training compute | thousands of community GPUs over **months** (millions of GPU-hours) | 1 GPU per run, ~5–100 GPU-hours |
-| self-play data | hundreds of billions of positions | ~hundreds–thousands of games (six spot-evicted attempts; attempt #7 currently running on OD) |
+| self-play data | hundreds of billions of positions | ~hundreds–thousands of games (six spot-evicted attempts; attempt #7 completed on OD and regressed) |
 | supervised pretraining data | early Lc0: human / Stockfish games. Modern Lc0 nets re-bootstrap from older Lc0 self-play | **30–46M Stockfish-labeled positions** (d10/d15 mpv=8 T=1) |
 | eval MCTS sims | 800 typical / much higher in tournaments | 800 routine / 4,000 deep-eval / one-off 8,000 |
-| peak Elo | **~3,600+ CCRL** (top engine globally) | **2,301** wide-CI (R2 v2 ep 14 sims=4,000 vs UCI=1,800, CI [2,190, 2,601]) · **2,153** tight-CI (ep 4 sims=8,000 vs UCI=2,000, CI [2,084, 2,235]) |
+| peak Elo | **~3,600+ CCRL** (top engine globally) | **2,153** tight-CI (R2 v2 ep 4 sims=8,000 vs UCI=2,000, CI [2,084, 2,235]) · 2,301 best single reading (ep 14 sims=4,000 vs UCI=1,800, CI [2,190, 2,601]) |
 
 ## What's the Same
 
@@ -52,7 +52,7 @@ write-up of this page said we *planned* a self-play phase but hadn't
 run it. We've now run it seven times: six chess attempts on spot
 (all evicted before iter 1 finished; see the
 [self-play postmortem](/next/#selfplay-postmortem)), one chess
-attempt on OD ([currently in flight](/next/)), plus a full 24-hour
+attempt on OD ([completed, and regressed to ~1,730](/next/#selfplay-od-verdict)), plus a full 24-hour
 Go-side run. The Go run is the cleanest data point: it completed
 103 iterations without infrastructure failures, training loss
 dropped 4.71 → 2.50, and a 40-game H2H at iter 42 vs the distilled
@@ -63,8 +63,8 @@ That null result is actually consistent with the published Lc0
 trajectory: the *first* Lc0 self-play iterations took weeks of
 community compute before producing detectable Elo gains. We don't
 have that compute. The honest headline is that the distilled prior
-is the practical ceiling on a single GPU: 2,301 Elo (wide CI) /
-2,153 (tight CI) for chess, ≥2,366 Go-scale for the 9×9 Go net.
+is the practical ceiling on a single GPU: about 2,150 Elo for chess
+(tight CI 2,153, best single reading 2,301).
 Lc0's 3,600 is exclusively what years of community self-play on top
 of a strong prior buys.
 
@@ -73,8 +73,8 @@ of a strong prior buys.
 Lc0 is a community-distributed effort. At peak it had ~3,000
 volunteers contributing games. The all-time training compute is
 genuinely uncountable: millions of GPU-hours across consumer GPUs,
-RTX cards, and donated cloud. This project is one person on AWS for
-about a week and a half, ~$1,000 total spend.
+RTX cards, and donated cloud. This project is one person on AWS; the
+bill for May 2026, the main month, was $3,143.
 
 ### Teacher quality
 
@@ -85,7 +85,8 @@ or d15 (~2,500), measured the distillation Elo against a calibrated
 Stockfish, and found that, at our compute scale, the *teacher's*
 strength didn't fully translate. The d15-trained 40×256 net
 *tied* the d10-trained 20×256 net at sims=4,000 (head-to-head =
-0/104/0, [see experiments](/experiments/#d10-vs-d15)). Either we hit
+0/104/0, though both sides played deterministically, so many games may be
+near-copies; [see experiments](/experiments/#d10-vs-d15)). Either we hit
 the data-scale ceiling at 30-46M positions or constant-LR
 distillation has a recipe ceiling we haven't broken yet.
 
@@ -115,7 +116,7 @@ classical engine (Stockfish) makes that question well-posed.
 
 Five concrete practical reasons too:
 
-1. **Speed at fixed quality.** Stockfish 17 at depth-15 multipv=8
+1. **Speed at fixed quality.** Stockfish at depth-15 multipv=8
    labels a position in ~30–80ms on a c7a vCPU. Leela needs a GPU
    inference per node; at the equivalent strength (~thousands of
    sims/move) that's tens of milliseconds per position *per GPU*,
@@ -150,9 +151,9 @@ Five concrete practical reasons too:
    forces the interesting questions about *how* search and
    evaluation interact.
 
-The version pin (Stockfish 17, released 2024) was incidental; it's
-the version `apt install stockfish` ships on Amazon Linux 2023 as of
-the datagen runs. Stockfish's strength saturates well above d15 at
+The Stockfish version was incidental: whatever `apt install stockfish`
+ships in our images (Debian 12 for labels, Ubuntu 22.04 for evals), which
+is 15.1 or older. Stockfish's strength saturates well above d15 at
 modern versions, so the version itself isn't load-bearing for the
 results.
 
@@ -164,14 +165,14 @@ alone, and then *try* the self-play half on a tiny budget**, on a
 
 The honest answer so far:
 
-- **Chess: 2,301 Elo (wide CI) / 2,153 (tight CI)** vs calibrated
-  Stockfish opponents. Strong amateur strength, well below grandmaster.
-- **Go: ≥ 2,366 (lower-bound)** on a GnuGo-anchored Go-Elo scale (*not*
-  the AlphaGo-paper scale), on 9×9. Same competitive-amateur tier,
-  anchored to GnuGo L10.
-- **Self-play on top: +17 ± 100 Elo over the prior on Go after 4
-  hours.** Indistinguishable from no change. Chess attempt #7 in
-  flight: same recipe, OD instead of spot, will know within ~24h.
+- **Chess: about 2,150 Elo** (tight CI 2,153, best single reading 2,301)
+  vs calibrated Stockfish opponents, playing White in every game. Strong amateur strength, well below grandmaster.
+- **Go (9×9): no strength claim yet.** The student wins as White but won
+  0 of 105 games as Black against KataGo, so an earlier parity claim is
+  [withdrawn](/go/).
+- **Self-play on top: +17 ± 100 Elo over the prior on Go after about
+  9 hours (iter 42).** Indistinguishable from no change. Chess attempt #7, on OD
+  instead of spot, completed and regressed to ~1,730.
 
 The ceiling on the distillation side is set by:
 
@@ -179,8 +180,8 @@ The ceiling on the distillation side is set by:
 2. **Teacher quality**: Stockfish d15 is ~2,500 Elo, plus the
    multipv=8 soft targets dilute the signal somewhat.
 3. **Training-recipe sophistication**: constant LR plateaus,
-   cosine LR closed the gap to the teacher (R2 v2 cosine ep 14 = 2,301
-   vs R1 v1 constant LR ep 7 = 2,146).
+   and cosine LR's best readings are higher (R2 v2 cosine ep 14 = 2,301
+   vs R1 v1 constant LR ep 7 = 2,146), with overlapping CIs.
 
 The ceiling on the *self-play* side is set by:
 
@@ -211,7 +212,7 @@ KataGo efficiency tricks layered on top.
   Elo apart, same dynamic we measured (+277 Elo from sims=800
   to sims=4,000 on the d15 5M prior).
 - **Distillation gives a usable starting point in hours, not months.**
-  We hit 2,301 Elo in ~16 GPU-hours. Lc0's tabula-rasa years would
+  We reached about 2,150 Elo in 18 GPU-hours of training. Lc0's tabula-rasa years would
   not have produced that quickly without warm-starting.
 - **Self-play improvement on top of a distilled prior is brutally
   compute-sensitive.** This is the new lesson from our seven attempts.
