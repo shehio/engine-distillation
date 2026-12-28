@@ -675,9 +675,13 @@ depth 8. MuZero has not been rerun since. The numbers below are kept as a record
    teacher), so nothing promotes. Gating converts "self-play destroys the
    teacher" (#3) into "self-play holds the teacher," but yields no climb at
    this compute.
+   (Later note: the full 24h gated run did promote one candidate, at iter 3
+   with 0.600, and it then measured **1,931** [1,862, 2,011], below the
+   teacher. So regression through a noisy gate is possible after all. See
+   [the final gated run](https://shehio.github.io/engine-distillation/next/#selfplay-gated-final).)
 
 **Verdict.** At one-GPU compute, self-play RL does not push past the distilled
-teacher: from a strong init it *regresses* ungated and *holds* (no climb) gated. The binding constraint is
+teacher: from a strong init it *regresses* ungated and does not climb gated. The binding constraint is
 the **strength of the self-play signal at this data scale** (~1.3k recorded
 samples/iter), not infrastructure or LR. Distillation reached 2,101/2,301;
 self-play cannot improve on it here.

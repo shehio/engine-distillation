@@ -173,10 +173,12 @@ promoted **exactly once**:
 The single promotion landed at **1,931** [1,862, 2,011] vs SF-1800 (100-game
 eval, 53W/30D/17L): ~170 Elo *below* the teacher's ~2,101 [2,020, 2,224], with
 the confidence intervals essentially non-overlapping (a *real* gap, not noise),
-and every later candidate scored ≤ 0.50 against it. So with gating the
-champion **floors at the teacher and never climbs**: one promotion shaped like
-noise, not a trajectory. Same verdict as the MVP above, now with a full run
-behind it.
+and every later candidate scored ≤ 0.50 against it. The gated run
+lost less than the ungated one (~170 Elo against ~370), but gating **did not
+rule regression out**: a 60-game gate at sims=200 let through one candidate
+that then measured weaker than the teacher, and nothing climbed.
+The verdict on improvement matches the MVP above; the MVP's "no regression"
+did not survive the full run.
 
 **Go says the same thing, more cleanly.** The 9×9 self-play run (`20260526T1947Z`,
 seeded from the 8×128 distilled net, 103 ungated iters) held **level**

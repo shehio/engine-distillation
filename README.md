@@ -88,7 +88,7 @@ single experiment on a bare EC2 box; the EKS Indexed Jobs in
 |---|---|---|
 | Chess · tightest-CI measurement | **2,153 Elo** (CI [2,084, 2,235]) | R2 v2 ep 4, sims=8,000, vs UCI=2,000, White in every game |
 | Chess · best single reading | 2,301 Elo (CI [2,190, 2,601]) | R2 v2 ep 14, sims=4,000, vs UCI=1,800, White in every game; highest of five evals averaging 2,156 |
-| Chess · self-play improvement so far | none — ungated (attempt #7) regressed to ~1,730; gated holds the teacher's ~2,101 with no candidate promoted | [postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-postmortem) |
+| Chess · self-play improvement so far | none — ungated (attempt #7) regressed to ~1,730; gated (full 24h run) promoted one candidate, which then measured 1,931 against the teacher's ~2,101 | [postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-postmortem) |
 | Go · 9×9 distillation vs KataGo @v200 | 15 of 30 at ep 15, all as White (0 of 15 as Black), so not parity ([details](https://shehio.github.io/engine-distillation/go/)) | 30 games, komi 7.5 |
 | Go · self-play improvement | +17 ± 100 Elo over prior at iter 42 (24h, one L4 GPU) | h2h, 40 games, alternating colors |
 
