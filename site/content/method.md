@@ -50,7 +50,7 @@ teacher. That's the alpha-beta search contribution that *can't* be
 transferred to a small ResNet. To close the gap requires either
 deeper search at inference time (a free +277 Elo, see
 [Experiments → Search](/experiments/#search))
-or self-play RL on top (the Lc0 path, [running now](/next/)).
+or self-play RL on top (the Lc0 path, which [did not help here](/next/#selfplay-gated-final)).
 
 ## How We Measure Elo
 

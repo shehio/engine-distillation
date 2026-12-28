@@ -39,7 +39,7 @@ Every run below dates from 27 to 30 May 2026, before
 [PR #9](https://github.com/shehio/engine-distillation/pull/9) (31 August) fixed
 two more sign errors in this package's MCTS: an inverted virtual loss, and a
 negated edge reward that made the search avoid checkmate. The evals were 20
-games each, against Stockfish capped at depth 1. Nothing has been rerun since,
+or 30 games each, against Stockfish capped at depth 1. Nothing has been rerun since,
 so these numbers do not show what MuZero can or cannot do here.
 
 | Run | Result |

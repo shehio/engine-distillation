@@ -62,9 +62,10 @@ against it, the model ≈ N Elo. Newer builds accept 1320 (lowered from
 1350 in 2023 via PR #4341), but ours rejects anything below **1350**,
 which an early eval launch found by crashing, so the daemon uses 1350.
 
-`eval.py` starts a new one-game match for every game, so the model plays
-**White in every Stockfish game**. Absolute Elo from these evals probably
-leans high; checkpoints compared with each other share the same bias.
+Until 28 December 2026 `eval.py` started a new one-game match for every game,
+so the model played **White in every Stockfish game**. Absolute Elo from those
+evals probably leans high; checkpoints compared with each other share the same
+bias. Newer evals alternate colors, so do not compare them with the old ones.
 
 ## The two sub-tests the daemon runs
 

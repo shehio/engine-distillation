@@ -244,10 +244,10 @@ was offline anyway (operator laptop closed). Three follow-on facts
 that closed the runs:
 
 - **R1 v2**: eu-central-1 OD g6e.8xlarge `i-0a6c44e043b2d241e`.
-  Killed at ep 15 of 40. Would have cost ~$320 to finish on OD,
+  Killed after 17 of 40 epochs. Would have cost ~$320 to finish on OD,
   with low probability of beating ep 7's 2,209.
 - **R2 v2**: ap-northeast-1 spot g6e.8xlarge `i-008f0d7d3a15974b9`.
-  Killed at ep 22 of 30. Would have cost ~$5 to finish on spot;
+  Killed after 25 of 30 epochs. Would have cost ~$5 to finish on spot;
   killed for *information value*: ep 4 sims=4,000 was already the
   best deep-eval'd ckpt and later epochs were noise on sims=800.
 - **R2 v1 + R1 v1** were already complete and idle.
@@ -278,7 +278,11 @@ as one-shot scripts.
 
 ## The 2,500 Ceiling: What's in the Way and Why
 
-**Verdict: with cosine LR, distillation has *not* saturated yet.** The
+**Later note:** the runs below were stopped and never resumed, and the
+[averages at the same setting](/experiments/#d10-vs-d15) show no clear gain from
+cosine LR. The text below is the 26 May reading.
+
+**Verdict at the time: with cosine LR, distillation has *not* saturated yet.** The
 2026-05-26 cosine numbers (R1 v2 ep 7 = 2,209 [2115, 2389]; R2 v2
 ep 4 = 2,285 [2177, 2554]) both clear the prior 2,189 ceiling, and
 R1 v2 has 25 more epochs left. The constant-LR write-up that said
@@ -290,9 +294,9 @@ have evidence we're climbing toward it, not stuck below it.
 
 | # | Lever | Estimated Δ Elo | Effort | Status |
 |---|---|---|---|---|
-| 1 | **Self-play RL** on top of distilled prior (self-play on a prior, à la Lc0/AlphaZero) | +200 to +500+ | Weeks of GPU + careful LR tuning | Ran on OD + gated (2026-05-29): **regresses ungated (→~1,730), holds but does NOT climb gated (~2,101)**. Signal too weak at 1-GPU data scale. See the [verdict update](#selfplay-od-verdict). |
+| 1 | **Self-play RL** on top of distilled prior (self-play on a prior, à la Lc0/AlphaZero) | +200 to +500+ | Weeks of GPU + careful LR tuning | Ran on OD + gated (2026-05-29): **regresses ungated (→~1,730), does NOT climb gated (one promotion, which measured 1,931)**. Signal too weak at 1-GPU data scale. See the [verdict update](#selfplay-od-verdict). |
 | 2 | **Higher eval sim count** (sims=16,000+) | +100 to +200 | $0 retraining, ~4× per-game time at eval | Untested above sims=4,000 |
-| 3 | **Finish R1 v2 (cosine d15)** | +0 to +100 | Currently 15/40 epochs; ~5 more days wallclock | In flight. Best so far = 2,209 at ep 7; could climb further. |
+| 3 | **Finish R1 v2 (cosine d15)** | +0 to +100 | Stopped after 17/40 epochs; ~5 more days wallclock | Stopped 2026-05-26, not resumed. Best = 2,209 at ep 7. |
 | 4 | **Re-eval R2 v2 ep 4 at 400-game count** | tightens CI (currently ±200 Elo) | One ~4h eval run (~$5) | Open. 2,285 point estimate is the project high but the CI is too wide to publish confidently. |
 | 5 | **Sharper teacher targets** (multipv=1 hard, or T=0.3 soft) | +50 to +150 | One retraining run (~$80) | Tested at small scale; not at full data scale. |
 | 6 | More data (100M+ positions) | Probably +0 to +50 (saturating) | New 200K+ game datagen + 60h training (~$300) | The 30M→46M step at constant LR gave 0 Elo, but the cosine d15 result suggests we hadn't actually used the 46M well; re-evaluate after R1 v2 finishes. |
@@ -306,8 +310,9 @@ missed via search, then train on those", which is *also* what carried
 Leela to ~3,600 over years of community self-play.
 
 **Update 2026-05-29:** this ranking predates *actually running* self-play. On
-OD it ran to completion and **regressed** (→~1,730); gated, it **holds** at
-~2,101 but doesn't climb (see the [verdict update](#selfplay-od-verdict)). At
+OD it ran to completion and **regressed** (→~1,730); gated, it
+doesn't climb either (its one promotion measured 1,931; see the
+[final gated run](#selfplay-gated-final)). At
 one-GPU data scale, self-play is no longer the clear path to 2,500; the
 distillation levers (cosine LR, deeper eval-side search) remain the reliable
 ones. The honest current level is the distilled **~2,150** (best single
@@ -327,7 +332,7 @@ reading 2,301).
    stalls.
 3. Re-eval R2 v2 ep 4 at 400 games to tighten its CI before promoting
    2,285 to the headline number.
-4. Finish R1 v2 + R2 v2 (both in flight). Once they peak, run an
+4. Finish R1 v2 + R2 v2 (both stopped on 2026-05-26). Once they peak, run an
    eval-sims sweep on the top ckpt across sims = {800, 2,000, 4,000,
    8,000, 16,000, 32,000}.
 

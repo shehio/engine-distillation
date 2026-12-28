@@ -170,8 +170,8 @@ The honest answer so far:
 - **Go (9×9): no strength claim yet.** The student wins as White but won
   0 of 105 games as Black against KataGo, so an earlier parity claim is
   [withdrawn](/go/).
-- **Self-play on top: +17 ± 100 Elo over the prior on Go after 4
-  hours.** Indistinguishable from no change. Chess attempt #7, on OD
+- **Self-play on top: +17 ± 100 Elo over the prior on Go after about
+  9 hours (iter 42).** Indistinguishable from no change. Chess attempt #7, on OD
   instead of spot, completed and regressed to ~1,730.
 
 The ceiling on the distillation side is set by:

@@ -2,7 +2,7 @@
 # AlphaZero-style self-play on top of the 8x128 distilled Go prior.
 #
 # Starts from the d15-equivalent 9x9 prior (8×128 distilled_epoch015.pt =
-# the ckpt that scored parity with KataGo @v=200, absolute Elo ≥ 2,366 —
+# the ckpt that scored 15/30 vs KataGo @v=200, every win as White —
 # the eval and results.md both call it "ep 15" with 0-indexed-file naming)
 # and runs distill-then-RL for a 24h budget. The chess
 # six-attempts-evicted-on-spot postmortem says: USE OD, not spot. 9x9 iters

@@ -121,7 +121,7 @@ the network's *own* search distribution. MCTS's blind spots (where
 priors disagree with deep MCTS) are exactly the positions where
 self-play would help most, and exactly the positions Stockfish's
 labels can't directly inform. That's the residual gap between
-distill ceiling (2,300-ish) and Lc0's 3,600+. The self-play attempts
+distill ceiling (about 2,150 here) and Lc0's 3,600+. The self-play attempts
 documented on the [what's next](/next/#selfplay-postmortem) page
 target that gap.
 

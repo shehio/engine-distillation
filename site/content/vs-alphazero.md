@@ -78,7 +78,8 @@ about which knob controls the ceiling:
 - **capacity** (40×256 vs 20×256) → ceiling is **not** in the network.
 - **search** (4,000 vs 800 sims) → ~280 Elo of the ceiling is in the
   eval budget, not the model.
-- **data** (30M vs 5M positions) → worth about +199 Elo.
+- **data** (30M vs 5M positions) → about +199 Elo, comparing different nets
+  and teachers ([details](/experiments/#data)).
 - **self-play** → the prior-plus-self-play idea (Lc0 / AlphaZero) on top of
   an engine-distilled prior, on a single GPU. It regressed ungated and did
   not climb when gated either.

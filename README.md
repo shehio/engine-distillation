@@ -25,7 +25,7 @@ site: **[shehio.github.io/engine-distillation](https://shehio.github.io/engine-d
 |---|---|---|
 | Chess · soft distillation | [`experiments/distill-soft/`](./experiments/distill-soft/) | **About 2,150 Elo** (2,153, 95% CI [2,084, 2,235]); best single reading 2,301 [2,190, 2,601] |
 | Chess · hard distillation | [`experiments/distill-hard/`](./experiments/distill-hard/) | ~1,185 Elo · soft-vs-hard ablation comparison point |
-| Chess · self-play RL | [`experiments/selfplay/`](./experiments/selfplay/) | Faithful AlphaZero v1–v4 (+368 Elo vs random); from the distilled teacher, ungated **regresses ~370 Elo**, gated **holds but doesn't climb** ([postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-postmortem)) |
+| Chess · self-play RL | [`experiments/selfplay/`](./experiments/selfplay/) | Faithful AlphaZero v1–v4 (+368 Elo vs random); from the distilled teacher, ungated **regresses ~370 Elo**, gated **doesn't climb** (its one promoted candidate measured ~170 Elo lower) ([postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-postmortem)) |
 | Go (9×9) · distillation | [`experiments/distill-go/`](./experiments/distill-go/) | 8×128 net on 1.236M KataGo-labeled positions · wins as White, 0 of 105 eval games as Black vs KataGo |
 | Go (9×9) · self-play RL | [`experiments/distill-go/scripts/selfplay_loop.py`](./experiments/distill-go/scripts/selfplay_loop.py) | First completed multi-iter self-play in the project · iter 42 H2H vs prior = 21W/19L (Elo Δ +17 ± 100, no improvement) |
 | Chess · MuZero (learned dynamics) | [`experiments/muzero-chess/`](./experiments/muzero-chess/) | Inconclusive: every measurement predates two later MCTS sign fixes ([#9](https://github.com/shehio/engine-distillation/pull/9)) ([postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-gated-final)) |
@@ -90,7 +90,7 @@ single experiment on a bare EC2 box; the EKS Indexed Jobs in
 | Chess · best single reading | 2,301 Elo (CI [2,190, 2,601]) | R2 v2 ep 14, sims=4,000, vs UCI=1,800, White in every game; highest of five evals averaging 2,156 |
 | Chess · self-play improvement so far | none — ungated (attempt #7) regressed to ~1,730; gated (full 24h run) promoted one candidate, which then measured 1,931 against the teacher's ~2,101 | [postmortem](https://shehio.github.io/engine-distillation/next/#selfplay-postmortem) |
 | Go · 9×9 distillation vs KataGo @v200 | 15 of 30 at ep 15, all as White (0 of 15 as Black), so not parity ([details](https://shehio.github.io/engine-distillation/go/)) | 30 games, komi 7.5 |
-| Go · self-play improvement | +17 ± 100 Elo over prior at iter 42 (24h, one L4 GPU) | h2h, 40 games, alternating colors |
+| Go · self-play improvement | +17 ± 100 Elo over prior at iter 42 (about 9h into a 24h run, one L4 GPU) | h2h, 40 games, alternating colors |
 
 ## Tests + CI
 
@@ -105,10 +105,10 @@ two stay in sync by construction.
 | `experiments/selfplay` | 57 |
 | `experiments/distill-hard` | 6 |
 | `experiments/distill-soft` | 104 |
-| `experiments/muzero-chess` | 48 |
+| `experiments/muzero-chess` | 51 |
 | `experiments/distill-go` | 56 |
-| `scripts/` (sync tooling) | 14 |
-| **Total** | **~369** |
+| `scripts/` (sync tooling) | 16 |
+| **Total** | **~374** |
 
 ## References
 

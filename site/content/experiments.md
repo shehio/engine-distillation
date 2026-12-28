@@ -147,6 +147,11 @@ sweeps 101 of 104 games at 4,000 sims; score saturation means we're
 now hitting the ceiling of *the opponent's* strength rather than the
 agent's.
 
+**How firm is +277?** The direction is, the size is not. Both readings are
+against UCI=1,350, where the 4,000-sim score is saturated (CI [1,915, ∞)). Across
+the 17 checkpoints evaluated at both settings against UCI=1,800, every one
+gained, by 69 to 281 Elo, with a mean of **+173**.
+
 **Interpretation.** Distilled priors transfer well to deeper inference-
 time search, exactly what Lc0 demonstrated empirically. The network's
 policy prior guides MCTS toward strong moves; more rollouts let MCTS
@@ -218,8 +223,12 @@ Same teacher, 6× more data → **+335 Elo** at the easier anchor.
 
 | run | Elo @ UCI=1800 |
 |---|---:|
-| baseline (d15, 5 M) | 1,810 |
-| **30 M (d10, weaker teacher)** | **2,009** |
+| 5 M (d15, 40×256 net) | 1,810 |
+| **30 M (d10, weaker teacher, 20×256 net)** | **2,009** |
+
+The 20×256 baseline was never evaluated at UCI=1,800, so the 5 M row is the
+40×256 net from the capacity experiment. This row pair therefore changes the
+net and the teacher as well as the data, and 2,009 is the best of four epochs.
 
 **Verdict: the bottleneck on the original baseline was data.** Six
 times more positions buys ~200 Elo at the calibrated anchor, even
@@ -252,7 +261,7 @@ strongest measurements:
 
 | recipe | sims | opponent | Elo |
 |---|---:|---|---:|
-| baseline (d15 5M ep 20) | 800 | UCI=1,800 | 1,810 |
+| 5M data (d15 ep 20, 40×256 net) | 800 | UCI=1,800 | 1,810 |
 | + 30M data (d10 ep 5) | 800 | UCI=1,800 | 2,004 |
 | + 4,000 sims on top (ep 5) | 4,000 | UCI=1,800 | 2,084 [2005, 2197] |
 | same, tighter anchor (ep 5) | 4,000 | UCI=2,000 | **2,110** [2044, 2187] |
@@ -286,8 +295,8 @@ The two axes are *network capacity* and *LR schedule*:
 
 |  | **v1: constant LR** | **v2: cosine LR + 3-ep warmup → 1e-5** |
 |---|---|---|
-| **R1 = bigger net** (40×256, ~50M params, batch 1024) | **R1 v1**: LR=1e-3 flat, wd=1e-4. us-east-1 spot g6e.8xlarge. Done. **Peak: 2,146 @ ep 7 sims=4,000** (CI [2,060, 2,285]). | **R1 v2**: cosine 1e-3 → 1e-5. eu-central-1 OD g6e.8xlarge `i-0a6c44e043b2d241e`. **Killed 2026-05-26 17:15 UTC at ep 15/40**. Peak: **2,209 @ ep 7 sims=4,000** (CI [2,115, 2,389]). |
-| **R2 = smaller net + heavier reg** (20×256, ~24M params, batch 2048, weight_decay=1e-3) | **R2 v1**: LR=5e-4 flat. eu-central-1 OD g6e.8xlarge. Done at ep 29. **Peak: 2,138 @ ep 29 sims=4,000** (CI [2,054, 2,274]). | **R2 v2**: cosine 5e-4 → 1e-5. ap-northeast-1 spot g6e.8xlarge `i-008f0d7d3a15974b9`. **Killed 2026-05-26 17:15 UTC at ep 22/30**. Peak: **2,285 @ ep 4 sims=4,000** (CI [2,177, 2,554]) ← project high. |
+| **R1 = bigger net** (40×256, ~50M params, batch 1024) | **R1 v1**: LR=1e-3 flat, wd=1e-4. us-east-1 spot g6e.8xlarge. Done. **Peak: 2,146 @ ep 7 sims=4,000** (CI [2,060, 2,285]). | **R1 v2**: cosine 1e-3 → 1e-5. eu-central-1 OD g6e.8xlarge `i-0a6c44e043b2d241e`. **Killed 2026-05-26 17:15 UTC after 17 of 40 epochs**. Peak: **2,209 @ ep 7 sims=4,000** (CI [2,115, 2,389]). |
+| **R2 = smaller net + heavier reg** (20×256, ~24M params, batch 2048, weight_decay=1e-3) | **R2 v1**: LR=5e-4 flat. eu-central-1 OD g6e.8xlarge. Done at ep 29. **Peak: 2,138 @ ep 29 sims=4,000** (CI [2,054, 2,274]). | **R2 v2**: cosine 5e-4 → 1e-5. ap-northeast-1 spot g6e.8xlarge `i-008f0d7d3a15974b9`. **Killed 2026-05-26 17:15 UTC after 25 of 30 epochs**. Peak: **2,301 @ ep 14 sims=4,000** (CI [2,190, 2,601]) ← highest reading. |
 
 The two axes test two different "is *this* the bottleneck?" hypotheses:
 
@@ -296,15 +305,15 @@ The two axes test two different "is *this* the bottleneck?" hypotheses:
   LR. Both v1 runs landed in the same 2,120–2,150 sims=4,000 band, so
   the answer is **no**: at constant LR, capacity wasn't binding.
 - **v1 vs v2**: *was the constant-LR plateau actually a LR-schedule
-  issue?* Cosine + warmup beat constant in both arms (R1 v2 +63 over
-  R1 v1; R2 v2 +147 over R2 v1), so the answer is **yes**: constant LR
-  was oscillating instead of converging, and the schedule recovered
-  most of the d15-over-d10 advantage we expected on day one.
+  issue?* The best cosine reading beat the best constant-LR reading in
+  both arms (R1 v2 +63 over R1 v1; R2 v2 +163 over R2 v1), but the CIs
+  overlap, so the answer is **not established**
+  ([details](#d10-vs-d15)).
 
 ### Why R1 v2 and R2 v2 were killed early {#cosine-killed}
 
 Both cosine runs were killed at 2026-05-26 17:15 UTC, before their
-nominal end (R1 v2 had 25 of 40 epochs left; R2 v2 had 8 of 30 left).
+nominal end (R1 v2 had 23 of 40 epochs left; R2 v2 had 5 of 30 left).
 R2 v2 was on spot at ~$0.66/h (~$5 left to finish); R1 v2 was OD
 g6e.8xlarge at ~$2.69/h, which would have been ~$320 over the
 remaining 5 days. Three reasons it seemed right to stop:
@@ -427,7 +436,7 @@ strength beyond d10's ceiling, but it also didn't underperform.
 | 15 | – | 2,029 |
 | 16 | – | 1,995 |
 | 17 | – | 2,004 |
-| 18–22 | – | (daemon offline) |
+| 18–24 | – | (daemon offline) |
 
 R1 v2 hit 2,044 at ep 9 and ep 12, its top sims=800 marks before the
 daemon went offline at ep 13. R2 v2's trajectory peaked at ep 14
@@ -469,10 +478,9 @@ to date (UCI=2,000 keeps the score nearer 0.5 than UCI=1,800).
 
 ### Verdict and the follow-up evals
 
-**The cosine LR schedule is working**: both R1 v2 and R2 v2 produce
-ckpts that meet or beat the d10-30M peak (2,189) at sims=4,000. The
-constant-LR plateau in R1 v1 + R2 v1 was a recipe artifact, not a
-teacher / data ceiling.
+**The cosine LR schedule may help, but this does not show it.** R1 v2 and
+R2 v2 each have a best reading above the d10-30M peak (2,189) at
+sims=4,000, with overlapping CIs.
 
 **R2 v2 ep 14 at sims=4,000 vs UCI=1,800 = 2,301 Elo [2,190, 2,601]
 has a point estimate above 2,300, but its interval includes values below that threshold.**
@@ -506,8 +514,8 @@ The top 10 across the entire project, sorted by point estimate.
 All UCI=1,800 anchor, ~100 games each.
 
 The network played White in every game behind this table: distill-soft's
-`eval.py` starts a new one-game match each time, and `arena.py` gives the
-first game to White. Absolute Elo therefore probably leans high. Checkpoints
+`eval.py` started a new one-game match each time (fixed on 28 December 2026),
+and `arena.py` gives the first game to White. Absolute Elo therefore probably leans high. Checkpoints
 compared with each other share the same bias.
 
 The top row is also a best-of-five pick: the R2 v2 evals at this exact setting
@@ -551,9 +559,9 @@ or below the d10 peak. The cosine-LR re-runs flipped that ordering:
 
 **The best cosine readings are higher, but the gain is not established.**
 Each cosine variant's best reading beats its constant-LR sibling's (R1 v2
-+63 over R1; R2 v2 +162 over R2) and the d10 30M peak. The CIs overlap,
-though, and the five R2 v2 evals average 2,156, which is below d10's best
-reading of 2,189.
++63 over R1; R2 v2 +163 over R2) and the d10 30M peak. The CIs overlap,
+though, and the averages are level: 2,156 over the five R2 v2 evals, 2,150 over
+d10's four at the same setting.
 
 The cosine numbers are still a 100-game-eval-noise away from being
 statistically distinguishable: R2 v2's 2,285 has a 95% CI of ±200 Elo.
@@ -568,13 +576,12 @@ real ordering. The launcher exists; see below.
   "ep 4 was a lucky 104-game match" or with "cosine peaks early then
   decays"; only a re-eval of ep 4 at higher game count tells us which.
   The sims=8,000 re-eval read 2,153, which favors the lucky match.
-- **R1 v2 never finished.** It was killed at ep 15 of a 40-epoch run.
+- **R1 v2 never finished.** It was killed after 17 of 40 epochs.
   The d10 baseline added +105 Elo between ep 5 and ep 15, so R1 v2's
   peak may not have been reached.
 - **Soft-target dilution** at d15 is still a plausible micro-loss
   ([details](https://github.com/shehio/engine-distillation/blob/main/experiments/distill-soft/results.md#three-honest-hypotheses-for-the-underperformance))
-  but it's no longer the dominant story: the cosine schedule
-  recovered most of what the constant LR was losing.
+  and has not been tested separately at full data scale.
 
 ## Head-to-head launcher: d10 best vs d15 best {#head-to-head-launcher}
 
@@ -602,11 +609,11 @@ Underlying script: [`experiments/selfplay/scripts/h2h_mp.py`](https://github.com
 |---|---|
 | network capacity (40×256 vs 20×256, 5M data) | **rejected** |
 | soft vs hard targets | **partial** (helps strong teachers, hurts weak) |
-| eval-side search (4,000 vs 800 sims) | **confirmed** (+277) |
-| data scale (30M vs 5M positions) | **confirmed** (+199) |
+| eval-side search (4,000 vs 800 sims) | **confirmed** (+277 on a saturated pair; mean +173 over 17 checkpoints) |
+| data scale (30M vs 5M positions) | **confirmed** in direction (+199 also changes net and teacher) |
 | stronger teacher (d15 vs d10) at full data, constant LR | **rejected** (R1 v1 / R2 v1 both topped out below d10's 2,189) |
 | stronger teacher (d15 vs d10) at full data, **cosine LR** | **not established**: best readings are higher (2,301 and 2,285; R1 v2 2,209), but CIs overlap and the five R2 v2 evals average 2,156 |
-| self-play RL past the distilled teacher (1 GPU) | **rejected**: regresses ungated (→ ~1,730), holds but no climb gated (~2,101). See [negative results](#selfplay-muzero-negative) |
+| self-play RL past the distilled teacher (1 GPU) | **rejected**: regresses ungated (→ ~1,730), no climb gated (one promotion, which measured 1,931). See [negative results](#selfplay-muzero-negative) |
 | MuZero on one GPU (from-scratch / distill-init) | **inconclusive**: every run predates the 31 Aug MCTS sign fixes. See [the MuZero section](#selfplay-muzero-negative) |
 
 The bitter-lesson levers (more compute via search + data) confirmed
@@ -638,7 +645,7 @@ vs SF-1350 it's 0.99 → ~2,148 but saturated).
 On 31 August, [PR #9](https://github.com/shehio/engine-distillation/pull/9)
 fixed two more sign errors in the MuZero search: an inverted virtual loss,
 which made batched descents pile onto one leaf, and a negated edge reward,
-which made the search avoid checkmate. The evals were also only 20 games,
+which made the search avoid checkmate. The evals were also only 20 or 30 games,
 against Stockfish capped at depth 1, while the teacher's 2,101 was measured at
 depth 8. MuZero has not been rerun since. The numbers below are kept as a record.
 
