@@ -28,6 +28,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-1
 LAUNCH_REGION=us-east-1
@@ -86,11 +90,12 @@ docker pull $ECR/wm-chess-gpu:latest
 
 mkdir -p /mnt/work
 # Curl trampoline: the baked image entrypoint-selfplay.sh has the old
-# LR=1e-3 default that nuked the first attempt. Pull the fix from main.
+# LR=1e-3 default that nuked the first attempt. Pull the fix from CODE_REF.
 docker run --rm \\
     --gpus all \\
     -v /mnt/work:/work-tmp \\
     -e AWS_DEFAULT_REGION=$IMAGE_REGION \\
+    -e CODE_REF=$CODE_REF \\
     -e S3_BUCKET=$S3_BUCKET \\
     -e S3_PREFIX=$S3_PREFIX \\
     -e RUN_ID=$RUN_ID \\
@@ -108,7 +113,8 @@ docker run --rm \\
     -e EVAL_SIMS=$EVAL_SIMS \\
     --entrypoint bash \\
     $ECR/wm-chess-gpu:latest -lc '
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/infra-eks/entrypoint-selfplay.sh -o /entrypoint-selfplay.sh
+        set -e
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-selfplay.sh -o /entrypoint-selfplay.sh
         chmod +x /entrypoint-selfplay.sh
         exec /entrypoint-selfplay.sh
     '

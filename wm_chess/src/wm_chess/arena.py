@@ -148,11 +148,16 @@ def play_match(
     policy_b: Policy,
     n_games: int = 20,
     max_plies: int = 400,
+    first_game: int = 0,
 ) -> dict:
-    """Play n_games with colors alternating. Returns stats from policy_a's POV."""
+    """Play n_games with colors alternating. Returns stats from policy_a's POV.
+
+    policy_a is White in even-numbered games. A caller that splits one match
+    over several calls passes first_game so the colors keep alternating.
+    """
     a_wins = a_losses = draws = 0
 
-    for g in range(n_games):
+    for g in range(first_game, first_game + n_games):
         a_is_white = (g % 2 == 0)
         white = policy_a if a_is_white else policy_b
         black = policy_b if a_is_white else policy_a

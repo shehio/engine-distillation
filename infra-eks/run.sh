@@ -23,7 +23,8 @@
 #   BUCKET=wm-chess-library-<account_id>     (auto, must be globally unique)
 #   PREFIX=d15-mpv8-T1-g100000-<utc>
 #   GAMES_PER_POD=12500   N_PODS=8   DEPTH=15   MULTIPV=8   T=1.0   BASE_SEED=42
-#   TEARDOWN_AFTER=0       (set 1 to eksctl delete cluster at end)
+#   TEARDOWN_AFTER=0       (set 1 to eksctl delete cluster when this script
+#                           ends, including after a failure or Ctrl-C)
 
 set -uo pipefail
 
@@ -43,6 +44,34 @@ REPO_ROOT="$(cd "$THIS_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+
+# Runs however the script ends, so a failed or timed-out run does not leave the
+# nodes billing when a teardown was asked for.
+finish() {
+    local rc=$?
+    if [ "$TEARDOWN_AFTER" = "1" ]; then
+        log "tearing down cluster (TEARDOWN_AFTER=1)..."
+        eksctl delete cluster --name "$CLUSTER" --region "$REGION"
+    elif [ "$rc" -ne 0 ]; then
+        log "FAILED. Cluster $CLUSTER is still up and billing. When you are done with it:"
+        log "  eksctl delete cluster --name $CLUSTER --region $REGION"
+    fi
+}
+trap finish EXIT
+
+# kubectl wait --for=condition=complete ignores a Job that failed and blocks
+# until the timeout, so watch for both outcomes. Args: <job> <timeout seconds>.
+wait_for_job() {
+    local deadline=$(( $(date +%s) + $2 ))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        case "$(kubectl get job "$1" -o jsonpath='{.status.conditions[?(@.status=="True")].type}' 2>/dev/null)" in
+            *Complete*) return 0 ;;
+            *Failed*)   return 1 ;;
+        esac
+        sleep 30
+    done
+    return 1
+}
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 : "${BUCKET:=wm-chess-library-${ACCOUNT_ID}}"
@@ -94,7 +123,8 @@ POLICY_DOC=$(cat <<EOF
 EOF
 )
 
-POLICY_NAME="wm-chess-s3-rw"
+# One policy per bucket: the document above only covers $BUCKET.
+POLICY_NAME="wm-chess-s3-rw-$BUCKET"
 POLICY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/$POLICY_NAME"
 aws iam get-policy --policy-arn "$POLICY_ARN" >/dev/null 2>&1 || {
     aws iam create-policy --policy-name "$POLICY_NAME" --policy-document "$POLICY_DOC" >/dev/null
@@ -109,7 +139,19 @@ eksctl create iamserviceaccount \
     --override-existing-serviceaccounts \
     --approve > /tmp/sa.log 2>&1 || {
         log "iamserviceaccount op failed:"; tail -10 /tmp/sa.log; exit 1; }
-log "SA $SA_NAME bound to IAM role"
+# eksctl skips a service account it already created, so on a cluster that last
+# ran with another bucket the role still has that bucket's policy.
+ROLE_ARN="$(kubectl get serviceaccount "$SA_NAME" -o jsonpath='{.metadata.annotations.eks\.amazonaws\.com/role-arn}')"
+aws iam list-attached-role-policies --role-name "${ROLE_ARN##*/}" \
+    --query 'AttachedPolicies[].PolicyArn' --output text | tr '\t' '\n' | grep -qxF "$POLICY_ARN" || {
+    eksctl update iamserviceaccount \
+        --cluster "$CLUSTER" --region "$REGION" \
+        --namespace default --name "$SA_NAME" \
+        --attach-policy-arn "$POLICY_ARN" \
+        --approve > /tmp/sa.log 2>&1 || {
+            log "iamserviceaccount update failed:"; tail -10 /tmp/sa.log; exit 1; }
+}
+log "SA $SA_NAME bound to IAM role with $POLICY_NAME"
 
 # ---------- render + apply Jobs ----------
 render_and_apply() {
@@ -118,6 +160,12 @@ render_and_apply() {
         -e "s|PLACEHOLDER_IMAGE|$IMAGE|g" \
         -e "s|PLACEHOLDER_BUCKET|$BUCKET|g" \
         -e "s|PLACEHOLDER_PREFIX|$PREFIX|g" \
+        -e "s|PLACEHOLDER_N_PODS|$N_PODS|g" \
+        -e "s|PLACEHOLDER_BASE_SEED|$BASE_SEED|g" \
+        -e "s|PLACEHOLDER_GAMES_PER_POD|$GAMES_PER_POD|g" \
+        -e "s|PLACEHOLDER_DEPTH|$DEPTH|g" \
+        -e "s|PLACEHOLDER_MULTIPV|$MULTIPV|g" \
+        -e "s|PLACEHOLDER_T_PAWNS|$T|g" \
         "$file" | kubectl apply -f -
 }
 
@@ -137,13 +185,13 @@ fi
 render_and_apply infra-eks/k8s/job-gen.yaml
 log "gen Job submitted. Watching pods (kubectl get pods -l job-name=wm-chess-gen -w in another terminal)..."
 
-kubectl wait --for=condition=complete --timeout=24h job/wm-chess-gen || {
-    log "gen Job did NOT complete in time. Check: kubectl describe job/wm-chess-gen"; exit 1; }
+wait_for_job wm-chess-gen $((24 * 3600)) || {
+    log "gen Job failed or did NOT complete in time. Check: kubectl describe job/wm-chess-gen"; exit 1; }
 log "gen Job complete."
 
 render_and_apply infra-eks/k8s/job-merge.yaml
-kubectl wait --for=condition=complete --timeout=1h job/wm-chess-merge || {
-    log "merge Job failed. Check: kubectl logs job/wm-chess-merge"; exit 1; }
+wait_for_job wm-chess-merge 3600 || {
+    log "merge Job failed or did NOT complete in time. Check: kubectl logs job/wm-chess-merge"; exit 1; }
 log "merge Job complete."
 
 # ---------- pull merged dataset to local library ----------
@@ -153,10 +201,5 @@ aws s3 sync "s3://$BUCKET/$PREFIX/merged/" "$LOCAL_OUT/" --no-progress
 log "merged dataset pulled to $LOCAL_OUT"
 
 uv run --project wm_chess python wm_chess/scripts/catalog.py --quiet || true
-
-if [ "$TEARDOWN_AFTER" = "1" ]; then
-    log "tearing down cluster (TEARDOWN_AFTER=1)..."
-    eksctl delete cluster -f infra-eks/cluster.yaml
-fi
 
 log "DONE. S3 staging dir: s3://$BUCKET/$PREFIX/"

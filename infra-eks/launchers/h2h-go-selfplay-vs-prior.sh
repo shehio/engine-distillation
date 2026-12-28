@@ -13,6 +13,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 ECR_REGION=us-east-2          # wm-go-gpu image lives here
 S3_REGION=us-east-1           # bucket + EC2 here
@@ -40,7 +44,7 @@ N_INPUT_PLANES=${N_INPUT_PLANES:-4}
 STAMP=$(date -u +%Y%m%dT%H%MZ)
 RESULT_KEY=s3://$S3_BUCKET/go-9x9-selfplay/h2h-${STAMP}.json
 LOG_KEY=s3://$S3_BUCKET/go-9x9-selfplay/h2h-${STAMP}.log
-H2H_RAW=https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-go/scripts/h2h.py
+H2H_RAW=https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/h2h.py
 
 USER_DATA=$(cat <<EOF
 #!/bin/bash
@@ -66,7 +70,7 @@ aws ecr get-login-password --region $ECR_REGION | docker login --username AWS --
 docker pull \$ECR_IMAGE
 
 mkdir -p /mnt/work
-# Pull the latest h2h.py from main (curl-trampoline — image doesn't have it).
+# Pull the latest h2h.py from CODE_REF (curl-trampoline — image doesn't have it).
 curl -fsSL $H2H_RAW -o /mnt/work/h2h.py
 
 docker run --rm \\

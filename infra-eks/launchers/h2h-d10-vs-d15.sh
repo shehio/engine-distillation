@@ -17,6 +17,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-1
 LAUNCH_REGION=us-east-1
@@ -81,9 +85,9 @@ docker run --rm \\
     --entrypoint bash \\
     \$ECR_IMAGE -lc '
         set -ex
-        # Pull the latest h2h_mp.py from main — the baked image was built
+        # Pull the latest h2h_mp.py from CODE_REF — the baked image was built
         # before per-agent --n-blocks-a/-b were added (commit 1bfaf67).
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/experiments/selfplay/scripts/h2h_mp.py \
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/selfplay/scripts/h2h_mp.py \
              -o /work/experiments/selfplay/scripts/h2h_mp.py
         CKPT_A_LOCAL=/work-tmp/\$(basename \$CKPT_A_S3 .pt)-A.pt
         CKPT_B_LOCAL=/work-tmp/\$(basename \$CKPT_B_S3 .pt)-B.pt

@@ -15,11 +15,19 @@
 #
 # Idempotent: each ckpt with an eval_results-<ckpt>.txt sibling is skipped.
 # A claimed.<ckpt> marker prevents two pollers from double-launching; the
-# marker is removed automatically on RunInstances failure.
+# marker is removed automatically on RunInstances failure, and a marker older
+# than CLAIM_TTL_SEC with no result (its spot instance was probably reclaimed)
+# is retried, up to MAX_ATTEMPTS launches per ckpt.
+#
+# At most MAX_CONCURRENT_EVALS eval instances run at once, so a bucket with a
+# backlog drains a few at a time.
 
 set -u
 LOG=/tmp/wm-autoeval-daemon.log
 INTERVAL_SEC=${INTERVAL_SEC:-300}     # 5 min
+MAX_CONCURRENT_EVALS=${MAX_CONCURRENT_EVALS:-4}
+CLAIM_TTL_SEC=${CLAIM_TTL_SEC:-21600}  # 6 h, well past a normal eval
+MAX_ATTEMPTS=${MAX_ATTEMPTS:-3}
 ACCOUNT_ID=594561963943
 
 # Where the ECR image + S3 buckets live. EC2s in any LAUNCH_REGION
@@ -206,6 +214,20 @@ EOF
     return 1
 }
 
+# Eval instances pending or running in every region we launch in.
+count_running_evals() {
+    local total=0 region n
+    for region in $(printf '%s\n' "${REGION_ORDER[@]}" | cut -d: -f1 | sort -u); do
+        n=$(aws ec2 describe-instances --region "$region" \
+            --filters Name=tag:role,Values=wm-chess-eval \
+                      Name=instance-state-name,Values=pending,running \
+            --query 'length(Reservations[].Instances[])' --output text) || return 1
+        total=$((total + n))
+    done
+    echo "$total"
+}
+
+# Returns 0 only if it launched an instance.
 launch_eval_instance() {
     local ckpt_s3="$1"
     local ckpt_basename
@@ -214,16 +236,33 @@ launch_eval_instance() {
     local result_key="$ckpt_dir_s3/eval_results-${ckpt_basename%.pt}.txt"
     local claim_key="$ckpt_dir_s3/.claimed-eval-${ckpt_basename%.pt}"
 
-    # Idempotency: skip if result OR a claim exists.
+    # Idempotency: skip if result OR a live claim exists.
     if aws s3 ls "$result_key" >/dev/null 2>&1; then
         log "SKIP $ckpt_s3 — eval_results already exists"
-        return
+        return 1
     fi
+    local attempt=1
     if aws s3 ls "$claim_key" >/dev/null 2>&1; then
-        log "SKIP $ckpt_s3 — another runner has claimed it"
-        return
+        local claim claimed_at
+        claim=$(aws s3 cp "$claim_key" - 2>/dev/null)
+        claimed_at=$(echo "$claim" | sed -n 's/.* epoch=\([0-9]*\).*/\1/p')
+        attempt=$(echo "$claim" | sed -n 's/.* attempt=\([0-9]*\).*/\1/p')
+        if [ -z "$claimed_at" ] || [ -z "$attempt" ]; then
+            log "SKIP $ckpt_s3 — claimed, age unknown (delete $claim_key to retry)"
+            return 1
+        fi
+        if [ $(( $(date +%s) - claimed_at )) -lt "$CLAIM_TTL_SEC" ]; then
+            log "SKIP $ckpt_s3 — another runner has claimed it"
+            return 1
+        fi
+        if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+            log "SKIP $ckpt_s3 — no result after $attempt launches"
+            return 1
+        fi
+        attempt=$((attempt + 1))
+        log "claim on $ckpt_s3 is stale, launching attempt $attempt"
     fi
-    echo "claimed-by=$(hostname) at=$(date -u +%FT%TZ)" | \
+    echo "claimed-by=$(hostname) at=$(date -u +%FT%TZ) epoch=$(date +%s) attempt=$attempt" | \
         aws s3 cp - "$claim_key" 2>&1 | tail -1
 
     log "LAUNCH eval EC2 for $ckpt_s3"
@@ -240,6 +279,7 @@ launch_eval_instance() {
     # All regions failed — release the claim so the next poll retries.
     log "  all regions failed, removing claim marker for retry"
     aws s3 rm "$claim_key" 2>&1 | tail -1 | tee -a "$LOG"
+    return 1
 }
 
 # How often to eval selfplay iters. Distill epochs are evaluated every
@@ -250,6 +290,11 @@ SELFPLAY_EVAL_EVERY=${SELFPLAY_EVAL_EVERY:-2}
 log "=== started; poll every ${INTERVAL_SEC}s; selfplay eval cadence = every ${SELFPLAY_EVAL_EVERY} iters ==="
 
 while true; do
+    if ! running=$(count_running_evals); then
+        log "could not count running evals, not launching anything this poll"
+        sleep "$INTERVAL_SEC"
+        continue
+    fi
     for bucket in "${BUCKETS[@]}"; do
         # One scan, two filters. distill = all epochs; selfplay = downsampled.
         all_pt=$(aws s3 ls "s3://$bucket/" --recursive 2>/dev/null | awk '{print $NF}')
@@ -272,7 +317,11 @@ while true; do
         # per cycle get consumed by distill and selfplay ckpts perpetually
         # starve. Selfplay Elo signal is the higher-priority deliverable.
         for key in $selfplay_ckpts $distill_ckpts; do
-            launch_eval_instance "s3://$bucket/$key"
+            if [ "$running" -ge "$MAX_CONCURRENT_EVALS" ]; then
+                log "$running evals running (cap $MAX_CONCURRENT_EVALS), waiting for the next poll"
+                break
+            fi
+            launch_eval_instance "s3://$bucket/$key" && running=$((running + 1))
         done
     done
     sleep "$INTERVAL_SEC"

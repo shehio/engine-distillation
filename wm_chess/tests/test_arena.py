@@ -46,8 +46,22 @@ def test_color_alternation():
     assert stats["games"] == 10
 
 
+def test_first_game_keeps_colors_alternating_across_calls():
+    """eval.py plays one game per call and must still give both sides White."""
+    colors = []
+
+    def recorder(board: chess.Board) -> chess.Move:
+        colors.append(board.turn)
+        return next(iter(board.legal_moves))
+
+    for g in range(4):
+        play_match(recorder, random_policy, n_games=1, max_plies=2, first_game=g)
+    assert colors == [chess.WHITE, chess.BLACK, chess.WHITE, chess.BLACK]
+
+
 def main():
-    tests = [test_play_match_returns_complete_record, test_color_alternation]
+    tests = [test_play_match_returns_complete_record, test_color_alternation,
+             test_first_game_keeps_colors_alternating_across_calls]
     for t in tests:
         print(f"running {t.__name__} ...")
         t()

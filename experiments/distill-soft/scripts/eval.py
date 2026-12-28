@@ -94,7 +94,8 @@ def worker(args: tuple) -> dict:
     with stockfish_engine(**sf_kwargs) as eng:
         sf_pol = stockfish_policy(eng, depth=sf_depth)
         for g in range(n_games):
-            stats = play_match(agent_pol, sf_pol, n_games=1, max_plies=max_plies)
+            stats = play_match(agent_pol, sf_pol, n_games=1, max_plies=max_plies,
+                               first_game=worker_id * n_games + g)
             agg["wins"] += stats["wins"]
             agg["draws"] += stats["draws"]
             agg["losses"] += stats["losses"]

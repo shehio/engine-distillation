@@ -21,6 +21,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-1
 LAUNCH_REGION=ap-northeast-1
@@ -74,8 +78,9 @@ docker run --rm \\
     -e LR_MIN=1e-5 \\
     --entrypoint bash \\
     $ECR/wm-chess-gpu:latest -lc '
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/infra-eks/entrypoint-train.sh -o /entrypoint-train.sh
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-soft/scripts/train.py -o /work/experiments/distill-soft/scripts/train.py
+        set -e
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-train.sh -o /entrypoint-train.sh
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-soft/scripts/train.py -o /work/experiments/distill-soft/scripts/train.py
         chmod +x /entrypoint-train.sh
         exec /entrypoint-train.sh
     '

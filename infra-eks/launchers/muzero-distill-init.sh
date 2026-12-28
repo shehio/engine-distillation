@@ -9,6 +9,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 REGION=${REGION:-us-east-1}
 AMI=${AMI:-ami-027c3ae8019fc0d3a}
@@ -72,6 +76,7 @@ docker run --rm \\
     --gpus all \\
     -v /mnt/work:/work-tmp \\
     -e AWS_DEFAULT_REGION=$REGION \\
+    -e CODE_REF=$CODE_REF \\
     -e S3_BUCKET=$S3_BUCKET -e S3_PREFIX=$S3_PREFIX -e RUN_ID=$RUN_ID \\
     -e TEACHER_CKPT_S3=$TEACHER_CKPT_S3 \\
     -e TEACHER_N_BLOCKS=$TEACHER_N_BLOCKS -e TEACHER_N_FILTERS=$TEACHER_N_FILTERS \\
@@ -84,7 +89,8 @@ docker run --rm \\
     -e EVAL_GAMES=$EVAL_GAMES -e EVAL_ELOS=$EVAL_ELOS \\
     --entrypoint bash \\
     $ECR/wm-chess-gpu:latest -lc '
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/infra-eks/entrypoint-muzero-distill-init.sh -o /entrypoint.sh
+        set -e
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-muzero-distill-init.sh -o /entrypoint.sh
         chmod +x /entrypoint.sh
         exec /entrypoint.sh
     '

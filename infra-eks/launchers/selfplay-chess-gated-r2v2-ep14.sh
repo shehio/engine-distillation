@@ -30,6 +30,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 ECR_REGION=us-east-1
 S3_REGION=us-east-1
@@ -71,7 +75,7 @@ SF_EVAL_ELOS=${SF_EVAL_ELOS:-1350,1800}
 SF_EVAL_GAMES=${SF_EVAL_GAMES:-20}
 SF_EVAL_SIMS=${SF_EVAL_SIMS:-400}
 
-# The gating/KL code isn't baked into the image — pull it from main at startup.
+# The gating/KL code isn't baked into the image — pull it from CODE_REF at startup.
 REFRESH_SRC_FROM_MAIN=${REFRESH_SRC_FROM_MAIN:-1}
 
 USER_DATA=$(cat <<EOF
@@ -98,6 +102,7 @@ docker run --rm \\
     --shm-size=4g \\
     -v /mnt/work:/work-tmp \\
     -e AWS_DEFAULT_REGION=$S3_REGION \\
+    -e CODE_REF=$CODE_REF \\
     -e S3_BUCKET=$S3_BUCKET \\
     -e S3_PREFIX=$S3_PREFIX \\
     -e RUN_ID=$RUN_ID \\
@@ -125,7 +130,8 @@ docker run --rm \\
     -e REFRESH_SRC_FROM_MAIN=$REFRESH_SRC_FROM_MAIN \\
     --entrypoint bash \\
     $ECR/wm-chess-gpu:latest -lc '
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/infra-eks/entrypoint-selfplay.sh -o /entrypoint-selfplay.sh
+        set -e
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-selfplay.sh -o /entrypoint-selfplay.sh
         chmod +x /entrypoint-selfplay.sh
         exec /entrypoint-selfplay.sh
     '
