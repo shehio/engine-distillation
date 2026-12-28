@@ -171,8 +171,8 @@ Each `run.sh` invocation:
 1. Builds the container image, pushes to ECR.
 2. Ensures S3 bucket + IAM service-account exist.
 3. Renders the Job templates with the image / bucket / prefix.
-4. `kubectl apply` the gen Job, `kubectl wait` for completion.
-5. `kubectl apply` the merge Job, `kubectl wait`.
+4. `kubectl apply` the gen Job, wait until it completes or fails.
+5. `kubectl apply` the merge Job, wait the same way.
 6. `aws s3 sync` the merged dataset to `library/games/.../g100000-merged-<ts>/`.
 7. Optionally `eksctl delete cluster`.
 

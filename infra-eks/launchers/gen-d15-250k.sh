@@ -84,8 +84,13 @@ case "$CMD" in
         ;;
     merge)
         log "applying merge job — concatenates the 8 shards into one data.npz"
-        export ECR_URI S3_BUCKET S3_PREFIX
-        envsubst < "$REPO_ROOT/infra-eks/k8s/job-merge.yaml" \
+        sed -e "s|PLACEHOLDER_IMAGE|$ECR_URI:latest|g" \
+            -e "s|PLACEHOLDER_BUCKET|$S3_BUCKET|g" \
+            -e "s|PLACEHOLDER_PREFIX|$S3_PREFIX|g" \
+            -e "s|PLACEHOLDER_N_PODS|8|g" \
+            -e "s|PLACEHOLDER_MULTIPV|8|g" \
+            -e "s|PLACEHOLDER_T_PAWNS|1.0|g" \
+            "$REPO_ROOT/infra-eks/k8s/job-merge.yaml" \
             | kubectl --context "$KUBECTL_CTX" apply -f -
         ;;
     down)
