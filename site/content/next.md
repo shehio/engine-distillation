@@ -179,8 +179,8 @@ noise, not a trajectory. Same verdict as the MVP above, now with a full run
 behind it.
 
 **Go says the same thing, more cleanly.** The 9×9 self-play run (`20260526T1947Z`,
-seeded from the 8×128 KataGo-parity teacher, 103 ungated iters) held **parity**
-with its teacher; the 40-game head-to-head (iter-42 ckpt vs the prior) came in
+seeded from the 8×128 distilled net, 103 ungated iters) held **level**
+with that starting net; the 40-game head-to-head (iter-42 ckpt vs the prior) came in
 **21–19, Elo gap +17, 95% CI [−89, +124]**: statistically indistinguishable. Go neither beat the teacher nor
 regressed. Across both games, on correct search: **distillation ≥ self-play at
 fixed compute** ("≫" for chess, "≈" for 9×9 Go).
@@ -190,8 +190,11 @@ fixed compute** ("≫" for chess, "≈" for 9×9 Go).
 out to be an **inverted value-sign in its MCTS child selection**: it ranked
 children by the child's own-side-to-move value without negating to the parent's
 POV, so the search preferred the *opponent's* best reply, and more simulations
-made it worse. Fixed, the MuZero distill-init jumps from random to ~1,700 (still
-short of the teacher). Crucially the bug was **confined to the MuZero MCTS**: both
+made it worse. With that fixed, the MuZero distill-init read up to ~1,700 in
+20-game evals against depth-1 Stockfish. That number is **inconclusive** too:
+[PR #9](https://github.com/shehio/engine-distillation/pull/9) (31 Aug) fixed two
+more sign errors in the same search, and MuZero has not been rerun since.
+Crucially these bugs were **confined to the MuZero MCTS**: both
 self-play searches above (`wm_chess.mcts` and `distill_go.mcts`) negate to the
 parent POV correctly, so the chess and Go results here stand. A clean reminder
 that a "negative result" is only as trustworthy as the harness underneath it.
@@ -305,7 +308,8 @@ OD it ran to completion and **regressed** (→~1,730); gated, it **holds** at
 ~2,101 but doesn't climb (see the [verdict update](#selfplay-od-verdict)). At
 one-GPU data scale, self-play is no longer the clear path to 2,500; the
 distillation levers (cosine LR, deeper eval-side search) remain the reliable
-ones. The honest current ceiling is the distilled **~2,301**.
+ones. The honest current level is the distilled **~2,150** (best single
+reading 2,301).
 
 ### Order of operations
 

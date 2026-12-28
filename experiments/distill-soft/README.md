@@ -488,6 +488,8 @@ The prediction was slightly pessimistic. The d15 5M baseline landed at
 above the ~1500-1700 band. The subsequent campaign on this same
 pipeline (more data, cosine LR, deeper eval-time search) peaked at
 **2,301 Elo** (R2 v2 ep 14 at sims=4,000 vs UCI=1,800, 95% CI
-[2,190, 2,601]) — the project high. Full per-run tables and analysis in
+[2,190, 2,601]), the best of five readings of that run at the same setting;
+their mean is 2,156 and the tightest eval reads 2,153 [2,084, 2,235]. The
+model played White in every Stockfish game. Full per-run tables and analysis in
 [results.md](./results.md) and the repo-root
 [`EXPERIMENTS_LOG.md`](../../EXPERIMENTS_LOG.md).

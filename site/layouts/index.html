@@ -6,9 +6,9 @@
   <div class="home-actions"><a class="primary-link" href="{{ "/method/" | relURL }}">Explore the method →</a><a href="{{ "/experiments/" | relURL }}">Read the experiments</a><a href="https://github.com/shehio/engine-distillation">GitHub ↗</a></div>
 </section>
 <section class="home-results" aria-label="Recorded chess evaluations">
-  <article><span class="result-label">Highest point estimate</span><strong>2,301 <small>Elo</small></strong><p>95% CI: 2,190–2,601</p><p class="dim">R2 v2 · epoch 14 · 4,000 simulations<br>Calibrated Stockfish at UCI 1,800</p></article>
-  <article><span class="result-label">Tighter interval, separate evaluation</span><strong>2,153 <small>Elo</small></strong><p>95% CI: 2,084–2,235</p><p class="dim">R2 v2 · epoch 4 · 8,000 simulations<br>Calibrated Stockfish at UCI 2,000</p></article>
-  <article class="result-reading"><span class="result-label">How to read the result</span><h2>A measured estimate.</h2><p>The peak interval spans 2,300. These are engine-relative estimates under the stated evaluation settings, not a tournament rating or a head-to-head result against AlphaZero.</p><a href="{{ "/experiments/#peak-elo" | relURL }}">Evaluation details →</a></article>
+  <article><span class="result-label">Tightest interval</span><strong>2,153 <small>Elo</small></strong><p>95% CI: 2,084–2,235</p><p class="dim">R2 v2 · epoch 4 · 8,000 simulations<br>Calibrated Stockfish at UCI 2,000</p></article>
+  <article><span class="result-label">Best single reading of five</span><strong>2,301 <small>Elo</small></strong><p>95% CI: 2,190–2,601</p><p class="dim">R2 v2 · epoch 14 · 4,000 simulations<br>Calibrated Stockfish at UCI 1,800</p></article>
+  <article class="result-reading"><span class="result-label">How to read the result</span><h2>A measured estimate.</h2><p>The five evaluations at the second setting average 2,156. The network played White in every game, so these numbers probably lean high. They are engine-relative estimates under the stated evaluation settings, not a tournament rating or a head-to-head result against AlphaZero.</p><a href="{{ "/experiments/#peak-elo" | relURL }}">Evaluation details →</a></article>
 </section>
 <section class="method-section home-method">
   <div class="section-heading"><div><p class="hero-kicker">01 / the method</p><h2>From examples to decisions</h2></div><a href="{{ "/method/" | relURL }}">Full method →</a></div>

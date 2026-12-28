@@ -15,8 +15,8 @@ aliases:
 | Domain | board games **and** Atari, RT-pixels-in, no rules engine | board games only, rules engine is canonical |
 | Networks | three: **representation** *h* (obs → latent) + **dynamics** *g* (latent + action → next latent + reward) + **prediction** *f* (latent → policy + value) | one: AlphaZero-family ResNet (state → policy + value) |
 | MCTS | runs over the *learned* dynamics function, not the true environment | runs over `python-chess` / `GoBoard`: the real, deterministic env |
-| Training compute (board games) | similar order to AlphaZero: thousands of TPUs × days | 1 GPU per training run, ~16 GPU-hours |
-| Peak Elo (chess) | ~3,500 (matches AlphaZero) | 2,301 wide-CI / 2,153 tight-CI |
+| Training compute (board games) | similar order to AlphaZero: thousands of TPUs × days | 1 GPU per training run, 18 GPU-hours to the ep 14 ckpt |
+| Peak Elo (chess) | ~3,500 (matches AlphaZero) | 2,153 tight-CI / 2,301 best single reading |
 | Rules knowledge | **none**: discovers legality, capture, checkmate from data | full python-chess legality + termination |
 
 ## What MuZero Adds Over AlphaZero

@@ -35,7 +35,7 @@ site/
 │   ├── vs-alphazero.md         full comparison + "what's literally identical"
 │   ├── vs-leela.md             comparison vs Leela Chess Zero
 │   ├── vs-muzero.md            comparison vs MuZero + the learned-dynamics leg
-│   ├── go.md                   9×9 Go distillation: 8×128 net, KataGo parity, ≥2,366 anchored Elo
+│   ├── go.md                   9×9 Go distillation: 8×128 net, KataGo teacher, results by color
 │   ├── next.md                 self-play loop status + roadmap
 │   ├── infra.md                EKS + bare-EC2 + multi-region quota
 │   └── failures.md             18 concrete bugs and their fixes
