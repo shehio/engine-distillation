@@ -1,5 +1,9 @@
 # 02c results
 
+Every Stockfish Elo below was measured before 28 December 2026, when `scripts/eval.py`
+gave the network White in every game. Later evals alternate colors, so they are not
+directly comparable.
+
 Four generations of this experiment. The first (250k positions, d10
 teacher, MPS) plateaued ~1086 Elo and looked like a negative result. We
 then rebuilt the data pipeline (EKS Indexed Jobs → millions of games)
