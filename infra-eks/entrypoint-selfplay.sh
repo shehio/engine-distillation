@@ -131,14 +131,15 @@ SYNC_PID=$!
 trap 'echo "=== final sync ==="; kill $SYNC_PID 2>/dev/null || true; aws s3 sync "$CKPT_DIR/" "$CKPT_S3_BASE/" --no-progress --exclude "*.tmp.*" || true' EXIT
 
 # Source: by default run the code baked into the image at /work. When
-# REFRESH_SRC_FROM_MAIN=1, pull the latest tree from main (curl+tar, same pattern
-# as the muzero entrypoint) so code changes don't require an image rebuild.
+# REFRESH_SRC_FROM_MAIN=1, pull the tree at CODE_REF (default main; curl+tar, same
+# pattern as the muzero entrypoint) so code changes don't require an image rebuild.
 if [ "${REFRESH_SRC_FROM_MAIN:-}" = "1" ]; then
-    echo "=== refreshing source from main (REFRESH_SRC_FROM_MAIN=1) ==="
-    curl -fsSL https://github.com/shehio/world-models/archive/refs/heads/main.tar.gz -o /tmp/wm.tar.gz
-    tar -xzf /tmp/wm.tar.gz -C /tmp/
-    export PYTHONPATH="/tmp/world-models-main/wm_chess/src:${PYTHONPATH:-}"
-    cd /tmp/world-models-main/experiments/selfplay
+    echo "=== refreshing source from ${CODE_REF:-main} (REFRESH_SRC_FROM_MAIN=1) ==="
+    curl -fsSL "https://github.com/shehio/engine-distillation/archive/${CODE_REF:-main}.tar.gz" -o /tmp/wm.tar.gz
+    mkdir -p /tmp/world-models
+    tar -xzf /tmp/wm.tar.gz -C /tmp/world-models --strip-components=1
+    export PYTHONPATH="/tmp/world-models/wm_chess/src:${PYTHONPATH:-}"
+    cd /tmp/world-models/experiments/selfplay
 else
     cd /work/experiments/selfplay
 fi

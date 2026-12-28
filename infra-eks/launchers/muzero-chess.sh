@@ -21,6 +21,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 REGION=${REGION:-us-east-1}
 AMI=${AMI:-ami-027c3ae8019fc0d3a}             # DL Base GPU AL2023 us-east-1
@@ -90,6 +94,7 @@ docker run --rm \\
     --gpus all \\
     -v /mnt/work:/work-tmp \\
     -e AWS_DEFAULT_REGION=$REGION \\
+    -e CODE_REF=$CODE_REF \\
     -e S3_BUCKET=$S3_BUCKET \\
     -e S3_PREFIX=$S3_PREFIX \\
     -e RUN_ID=$RUN_ID \\
@@ -116,9 +121,10 @@ docker run --rm \\
     -e PRED_BLOCKS=$PRED_BLOCKS -e PRED_FILTERS=$PRED_FILTERS \\
     --entrypoint bash \\
     $ECR/wm-chess-gpu:latest -lc '
-        # Trampoline: pull the muzero-chess entrypoint from main so we can
+        set -e
+        # Trampoline: pull the muzero-chess entrypoint from CODE_REF so we can
         # iterate on the cloud loop without rebuilding the image.
-        curl -sSL https://raw.githubusercontent.com/shehio/world-models/main/infra-eks/entrypoint-muzero-chess.sh -o /entrypoint-muzero-chess.sh
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-muzero-chess.sh -o /entrypoint-muzero-chess.sh
         chmod +x /entrypoint-muzero-chess.sh
         exec /entrypoint-muzero-chess.sh
     '

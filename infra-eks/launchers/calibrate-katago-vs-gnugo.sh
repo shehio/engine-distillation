@@ -6,7 +6,7 @@
 # Defaults: 100 games, GNU Go level 10, KataGo at v200, GNU Go anchor = 1800 Elo
 # (AlphaGo paper, Silver et al. 2016). ~1h wallclock on g6.xlarge.
 #
-# Uses the curl-trampoline pattern: pulls calibrate.py from main at container
+# Uses the curl-trampoline pattern: pulls calibrate.py from CODE_REF at container
 # startup, since the baked image doesn't yet include it (see [[feedback-curl-trampoline]]).
 #
 # Override knobs via env: GAMES, KATAGO_VISITS, GNUGO_LEVEL, GNUGO_ANCHOR_ELO.
@@ -19,6 +19,10 @@
 #    explicit --opponent gnugo
 
 set -euo pipefail
+
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
 
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-2
@@ -38,7 +42,7 @@ GNUGO_ANCHOR_ELO=${GNUGO_ANCHOR_ELO:-1800}
 
 STAMP=$(date -u +%Y%m%dT%H%MZ)
 RESULT_KEY=s3://$S3_BUCKET/go-calibration/katago-v${KATAGO_VISITS}-vs-gnugo-l${GNUGO_LEVEL}-${STAMP}.txt
-CALIB_RAW=https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-go/scripts/calibrate.py
+CALIB_RAW=https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/calibrate.py
 
 USER_DATA=$(cat <<EOF
 #!/bin/bash
@@ -64,7 +68,7 @@ docker pull \$ECR_IMAGE
 
 mkdir -p /mnt/work
 
-# Curl-trampoline: grab the latest calibrate.py from main, mount into container.
+# Curl-trampoline: grab the latest calibrate.py from CODE_REF, mount into container.
 curl -fsSL $CALIB_RAW -o /mnt/work/calibrate.py
 
 docker run --rm \\
