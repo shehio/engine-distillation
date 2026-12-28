@@ -76,13 +76,18 @@ path and passes the right `--n-blocks` / `--n-filters` to `eval.py`, so
 `REGION_ORDER=(us-east-1 eu-central-1)`. When us-east-1 hits the 32 vCPU
 G/VT quota, the daemon retries the same launch in eu-central-1. The
 ECR image and S3 buckets stay in us-east-1; cross-region pull/read just
-works. This roughly doubles concurrent eval throughput.
+works. This roughly doubles concurrent eval throughput. At most
+`MAX_CONCURRENT_EVALS` (default 4) eval instances run at once across all
+regions, so a backlog of checkpoints does not launch a large fleet.
 
 ### Idempotency
 
 - **`.claimed-eval-<ckpt>`** marker — written *before* launch so two
   concurrent pollers won't double-launch. Removed automatically if every
-  region fails to launch.
+  region fails to launch. A marker older than `CLAIM_TTL_SEC` (6 h) with no
+  result counts as abandoned, and the checkpoint is launched again, up to
+  `MAX_ATTEMPTS` (3) times. Markers written before 28 December 2026 carry no
+  timestamp and are never retried: delete one to retry its checkpoint.
 - **`eval_results-<ckpt>.txt`** sibling — the final result file. If it
   exists, the checkpoint is skipped permanently. Per-experiment one-off
   evals use a distinct filename (e.g. `eval_results-<ckpt>-sims4000.txt`)
@@ -140,7 +145,7 @@ Go-pipeline sibling of `wm-d15-30m-handoff-daemon.sh`. Walks the three
 stages of the Go 9×9 GPU pipeline so the boundaries don't need
 babysitting: (1) polls the `wm-go-gpu-9x9` datagen Job until all
 completions succeed, (2) merges the per-pod
-`shards_partial/pod-*/worker_*_chunk_*.npz` chunks into one
+`shards/pod-*/worker_*_chunk_*.npz` chunks into one
 `merged/data.npz` on S3 using the Go-native merge (the chess streaming
 `merge_chunks.py` expects a different on-disk layout), then (3) fires
 the Go training launcher on the merged dataset. Idempotent and
