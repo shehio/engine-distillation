@@ -5,7 +5,7 @@
 #   gen     — runs generate_data.py with seed derived from
 #             $JOB_COMPLETION_INDEX (k8s indexed Job env). Writes the
 #             resulting library leaf directly to S3.
-#   merge   — pulls all shards from S3, runs merge_shards.py, pushes
+#   merge   — pulls all shards from S3, runs merge_chunks.py, pushes
 #             the merged dataset back to S3.
 #
 # Required env (gen):
@@ -125,19 +125,26 @@ case "$MODE" in
         : "${N_PODS:=8}"
         : "${MULTIPV:=8}"
         : "${T_PAWNS:=1.0}"
-        # Pull the live per-worker chunks from shards_partial/ and stream them
-        # straight into the merged data.npz with merge_chunks.py. This skips
+        # Pull the per-worker chunks and stream them straight into the merged
+        # data.npz with merge_chunks.py. A pod that finished has its chunks in
+        # shards/ (gen deletes its shards_partial/ copy); a pod that never
+        # finished has them only in shards_partial/. Both trees use the same
+        # pod-N/... layout, so syncing them into one directory takes every
+        # chunk once. This skips
         # the per-pod --finalize-only step (which np.concatenate's the whole
         # pod into RAM) and the merge_shards.py concat (which np.concatenate's
         # all 8 pods at once). merge_chunks.py is streaming — peak memory is
         # one chunk (~30 MB) regardless of dataset size — and handles a mix
         # of chunk sizes (e.g. preserved 50-game chunks alongside fresh
         # 10-game chunks from a chunk-size change mid-run).
-        echo "[merge] pulling $N_PODS pods' chunks from s3://$S3_BUCKET/$S3_PREFIX/shards_partial/"
+        echo "[merge] pulling $N_PODS pods' chunks from s3://$S3_BUCKET/$S3_PREFIX/{shards_partial,shards}/"
 
-        LOCAL=/tmp/shards_partial
+        LOCAL=/tmp/shards
         mkdir -p "$LOCAL"
-        aws s3 sync "s3://$S3_BUCKET/$S3_PREFIX/shards_partial/" "$LOCAL/" --no-progress
+        for tree in shards_partial shards; do
+            aws s3 sync "s3://$S3_BUCKET/$S3_PREFIX/$tree/" "$LOCAL/" --no-progress \
+                --exclude "*" --include "*/chunks/*"
+        done
         echo "[merge] tree pulled:"
         find "$LOCAL" -maxdepth 6 -type d | head
 
