@@ -170,13 +170,13 @@ sends the exact same `scripts/train.py` to a Modal GPU, with a
 `@app.local_entrypoint` that mirrors the local CLI flag for flag:
 
 ```bash
-modal secret create wandb WANDB_API_KEY=...        # once
+modal secret create wandb WANDB_API_KEY=...        # once; required even with --no-wandb
 modal run modal_app.py --data /data/multipv.npz --epochs 20
 modal run modal_app.py --gpu A100 --smoke          # wiring check, no data needed
 ```
 
-Default GPU is `L40S`, matching the headline runs (one L40S, roughly 16
-GPU-hours per training run). Pass `--gpu A100` where L40S is unavailable.
+Default GPU is `L40S`, matching the headline runs (one L40S, 18
+GPU-hours to epoch 14 and 30 for all 25 epochs). Pass `--gpu A100` where L40S is unavailable.
 Data and checkpoints live on a Modal volume so they outlive the container.
 This is a code path, not a wired-up deployment: it has not been executed
 against a live Modal account from this repo.

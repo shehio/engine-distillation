@@ -88,6 +88,7 @@ docker run --rm \\
         # on a CodeBuild rebuild. Drop this once the image is rebuilt.
         curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/infra-eks/entrypoint-train.sh -o /entrypoint-train.sh
         curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-soft/scripts/train.py -o /work/experiments/distill-soft/scripts/train.py
+        curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/wm_chess/src/wm_chess/wandb_utils.py -o /work/wm_chess/src/wm_chess/wandb_utils.py
         chmod +x /entrypoint-train.sh
         exec /entrypoint-train.sh
     '

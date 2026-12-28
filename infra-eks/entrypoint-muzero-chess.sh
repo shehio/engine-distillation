@@ -55,9 +55,9 @@ if [ ! -d "$WORK_REPO" ]; then
     rm -f "$TAR"
 fi
 
-# Add muzero-chess to PYTHONPATH. wm_chess is already installed (-e) in the
-# image, so wm_chess.{board,arena} still resolve there.
-export PYTHONPATH="$WORK_REPO/experiments/muzero-chess/src:${PYTHONPATH:-}"
+# Add muzero-chess and the matching wm_chess to PYTHONPATH. The image has its own
+# wm_chess, but an older image lacks wm_chess.wandb_utils, which run_cloud.py needs.
+export PYTHONPATH="$WORK_REPO/experiments/muzero-chess/src:$WORK_REPO/wm_chess/src:${PYTHONPATH:-}"
 
 # Forward to the cloud script. The runner reads most hparams from env;
 # anything unset uses run_cloud.py defaults.

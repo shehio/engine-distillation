@@ -90,6 +90,8 @@ mkdir -p /mnt/work
 # Pull the latest selfplay loop from CODE_REF (curl-trampoline — no image rebuild needed).
 curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/selfplay_loop.py \\
     -o /mnt/work/selfplay_loop.py
+curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/src/distill_go/wandb_utils.py \\
+    -o /mnt/work/wandb_utils.py
 
 docker run --rm \\
     --gpus all \\
@@ -101,6 +103,7 @@ docker run --rm \\
     \$ECR_IMAGE -lc '
         set -ex
         cp /work-tmp/selfplay_loop.py /work/experiments/distill-go/scripts/selfplay_loop.py
+        cp /work-tmp/wandb_utils.py /work/experiments/distill-go/src/distill_go/wandb_utils.py
         cd /work/experiments/distill-go
         mkdir -p /work/checkpoints_selfplay
 

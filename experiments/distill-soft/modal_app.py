@@ -5,13 +5,13 @@ Same script, same flags, different machine: this wraps
 EKS pod or a bare EC2 box, without a second copy of the training code.
 
 The GPU is L40S by default because that is what the headline runs used
-(one L40S, ~16 GPU-hours). Pass --gpu A100 if L40S is unavailable in the
+(one L40S, 18 GPU-hours to epoch 14). Pass --gpu A100 if L40S is unavailable in the
 region or the account has no L40S quota; anything Modal accepts as a gpu
 spec works.
 
 The wandb API key comes from a Modal secret named "wandb" (create it
-once with `modal secret create wandb WANDB_API_KEY=...`). Without it the
-run still trains: wandb_utils degrades to no-op tracking.
+once with `modal secret create wandb WANDB_API_KEY=...`). Modal refuses to
+start the function if the secret does not exist, even with --no-wandb.
 
 Data and checkpoints live on a Modal volume so a run can be resumed and
 the checkpoints outlive the container.
