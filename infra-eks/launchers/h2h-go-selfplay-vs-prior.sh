@@ -72,6 +72,8 @@ docker pull \$ECR_IMAGE
 mkdir -p /mnt/work
 # Pull the latest h2h.py from CODE_REF (curl-trampoline — image doesn't have it).
 curl -fsSL $H2H_RAW -o /mnt/work/h2h.py
+curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/src/distill_go/wandb_utils.py \\
+    -o /mnt/work/wandb_utils.py
 
 docker run --rm \\
     --shm-size=2g \\
@@ -82,6 +84,7 @@ docker run --rm \\
     \$ECR_IMAGE -lc '
         set -ex
         cp /work-tmp/h2h.py /work/experiments/distill-go/scripts/h2h.py
+        cp /work-tmp/wandb_utils.py /work/experiments/distill-go/src/distill_go/wandb_utils.py
         cd /work/experiments/distill-go
 
         OUT=/work-tmp/h2h_result.json
