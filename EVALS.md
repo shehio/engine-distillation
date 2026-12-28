@@ -52,16 +52,20 @@ It has a calibrated weakening mode:
 - `UCI_LimitStrength = true`
 - `UCI_Elo = N` ← target playing strength
 
-Stockfish 17 plays at *roughly* `N` Elo when this is set. It still uses
+The distro Stockfish in our images (15.1 or older; no image installs 17)
+plays at *roughly* `N` Elo when this is set. It still uses
 its full evaluation engine but introduces blunders proportional to a
 strength target validated against community-tested matches.
 
 So Stockfish-N is a **calibrated opponent**: if our model scores 0.5
-against it, the model ≈ N Elo. The build accepts UCI_Elo up to 3190;
-Stockfish's documented minimum is **1320** (it was *lowered* from 1350
-to 1320 in 2023 via PR #4341, not raised — the reverse of what we first
-assumed). We standardized the daemon on a **1350 floor** anyway, after
-an early eval launch crashed on a too-low value.
+against it, the model ≈ N Elo. Newer builds accept 1320 (lowered from
+1350 in 2023 via PR #4341), but ours rejects anything below **1350**,
+which an early eval launch found by crashing, so the daemon uses 1350.
+
+Until 28 December 2026 `eval.py` started a new one-game match for every game,
+so the model played **White in every Stockfish game**. Absolute Elo from those
+evals probably leans high; checkpoints compared with each other share the same
+bias. Newer evals alternate colors, so do not compare them with the old ones.
 
 ## The two sub-tests the daemon runs
 

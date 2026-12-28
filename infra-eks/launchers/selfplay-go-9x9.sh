@@ -2,7 +2,7 @@
 # AlphaZero-style self-play on top of the 8x128 distilled Go prior.
 #
 # Starts from the d15-equivalent 9x9 prior (8×128 distilled_epoch015.pt =
-# the ckpt that scored parity with KataGo @v=200, absolute Elo ≥ 2,366 —
+# the ckpt that scored 15/30 vs KataGo @v=200, every win as White —
 # the eval and results.md both call it "ep 15" with 0-indexed-file naming)
 # and runs distill-then-RL for a 24h budget. The chess
 # six-attempts-evicted-on-spot postmortem says: USE OD, not spot. 9x9 iters
@@ -18,10 +18,14 @@
 #  - --train-device cuda — trainer uses the L4 GPU; workers use CPU since
 #    8×128 forward passes are cheap and dispatching every MCTS leaf to the
 #    GPU would serialize them.
-#  - Curl-trampoline pulls the latest selfplay_loop.py from main on every
+#  - Curl-trampoline pulls the latest selfplay_loop.py from CODE_REF on every
 #    container start, so script-only fixes don't require an image rebuild.
 
 set -euo pipefail
+
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
 
 ACCOUNT_ID=594561963943
 # wm-go-gpu image lives in us-east-2 ECR; the bucket + EC2 are us-east-1.
@@ -83,8 +87,8 @@ aws ecr get-login-password --region $ECR_REGION | docker login --username AWS --
 docker pull \$ECR_IMAGE
 
 mkdir -p /mnt/work
-# Pull the latest selfplay loop from main (curl-trampoline — no image rebuild needed).
-curl -fsSL https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-go/scripts/selfplay_loop.py \\
+# Pull the latest selfplay loop from CODE_REF (curl-trampoline — no image rebuild needed).
+curl -fsSL https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/selfplay_loop.py \\
     -o /mnt/work/selfplay_loop.py
 
 docker run --rm \\

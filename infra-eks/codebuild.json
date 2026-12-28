@@ -3,7 +3,7 @@
   "description": "Build the wm-chess datagen+merge container, push to ECR.",
   "source": {
     "type": "GITHUB",
-    "location": "https://github.com/shehio/world-models.git",
+    "location": "https://github.com/shehio/engine-distillation.git",
     "gitCloneDepth": 1,
     "buildspec": "infra-eks/buildspec.yml"
   },

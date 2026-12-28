@@ -20,14 +20,13 @@ pipeline with rules-aware MCTS, training, and an Elo gauntlet.
 
 - **Distillation (9×9, 8×128 ResNet, 1.236M positions).** The full cloud
   run (32K KataGo self-play games, multipv=8 v400 teacher, 20 epochs)
-  reached **parity with KataGo @v=200 at epoch 15** (15/30 wins, Elo gap
-  0 [−122, +122]) and stayed there. Anchored through GnuGo L10,
-  that puts the student at **≥ 2,366 absolute Go Elo** on the
-  GnuGo-anchored scale (anchor caveats on the
-  [site's Go page](https://shehio.github.io/world-models/go/)).
+  scored 15/30 against KataGo @v=200 at epoch 15, all 15 wins as White.
+  Across all seven KataGo evals it won 0 of 105 games as Black, so the
+  earlier parity and ≥ 2,366 Elo claims are withdrawn (details on the
+  [site's Go page](https://shehio.github.io/engine-distillation/go/)).
 - **Self-play on top of the prior (`scripts/selfplay_loop.py`).** Run
   `20260526T1947Z`: 103 ungated iterations seeded from the
-  KataGo-parity teacher — the project's first completed multi-iteration
+  epoch-15 student: the project's first completed multi-iteration
   self-play run. The 40-game head-to-head at iter 42 vs the prior came
   in **21–19, Elo gap +17, 95% CI [−89, +124]** — statistically
   indistinguishable from no change.

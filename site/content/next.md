@@ -1,10 +1,12 @@
 ---
 title: "What's next"
-subtitle: "distill-then-RL: a distilled prior plus self-play, running on an EKS pod right now"
+subtitle: "Dated research log: distillation, self-play and follow-up evaluations"
 next: "/infra/"
 aliases:
   - /selfplay/
 ---
+
+> This page preserves dated research notes. References to running jobs describe their recorded dates, not live infrastructure status. See the [evaluation table](/experiments/#peak-elo) for the published results.
 
 ## The Central Observation
 
@@ -64,9 +66,9 @@ in at 1,643. That's **~−350 Elo from the prior in 200 SGD steps**:
 the canonical catastrophic-forgetting signature.
 
 Fix: commit
-[`5c7cc65`](https://github.com/shehio/world-models/commit/5c7cc65)
+[`5c7cc65`](https://github.com/shehio/engine-distillation/commit/5c7cc65)
 dropped the self-play default to LR=1e-5 (100× smaller). Commit
-[`ddbb6d7`](https://github.com/shehio/world-models/commit/ddbb6d7)
+[`ddbb6d7`](https://github.com/shehio/engine-distillation/commit/ddbb6d7)
 confirmed even LR=1e-4 was still too aggressive and reverted to 1e-5
 from a clean d10 ep 15 seed.
 
@@ -95,7 +97,7 @@ Why spot at all: the OD G/VT vCPU quota in us-east-1 was saturated by
 the deep-eval boxes (autoeval daemon fires per-ckpt evals on the same
 32-vCPU quota), so the only way to launch a long-running self-play
 trainer was to accept spot eviction risk. Commit
-[`266f082`](https://github.com/shehio/world-models/commit/266f082)
+[`266f082`](https://github.com/shehio/engine-distillation/commit/266f082)
 made that trade-off explicit.
 
 ### What needs to change for self-play to actually run
@@ -146,7 +148,7 @@ So the bottleneck was never the algorithm *or* the spot launcher: it's that
 scale** (~1.3k recorded samples/iter). This is the strongest confirmation yet
 of the project thesis: distillation ≫ self-play at fixed compute. Full
 write-up in
-[EXPERIMENTS_LOG.md](https://github.com/shehio/world-models/blob/main/EXPERIMENTS_LOG.md#selfplay-muzero-negative).
+[EXPERIMENTS_LOG.md](https://github.com/shehio/engine-distillation/blob/main/EXPERIMENTS_LOG.md#selfplay-muzero-negative).
 
 (Engineering footnote: one gated relaunch was lost to a mistaken
 "optimization" that moved the gate match onto CPU workers, ~2-3× slower for
@@ -171,14 +173,16 @@ promoted **exactly once**:
 The single promotion landed at **1,931** [1,862, 2,011] vs SF-1800 (100-game
 eval, 53W/30D/17L): ~170 Elo *below* the teacher's ~2,101 [2,020, 2,224], with
 the confidence intervals essentially non-overlapping (a *real* gap, not noise),
-and every later candidate scored ≤ 0.50 against it. So with gating the
-champion **floors at the teacher and never climbs**: one promotion shaped like
-noise, not a trajectory. Same verdict as the MVP above, now with a full run
-behind it.
+and every later candidate scored ≤ 0.50 against it. The gated run
+lost less than the ungated one (~170 Elo against ~370), but gating **did not
+rule regression out**: a 60-game gate at sims=200 let through one candidate
+that then measured weaker than the teacher, and nothing climbed.
+The verdict on improvement matches the MVP above; the MVP's "no regression"
+did not survive the full run.
 
 **Go says the same thing, more cleanly.** The 9×9 self-play run (`20260526T1947Z`,
-seeded from the 8×128 KataGo-parity teacher, 103 ungated iters) held **parity**
-with its teacher; the 40-game head-to-head (iter-42 ckpt vs the prior) came in
+seeded from the 8×128 distilled net, 103 ungated iters) held **level**
+with that starting net; the 40-game head-to-head (iter-42 ckpt vs the prior) came in
 **21–19, Elo gap +17, 95% CI [−89, +124]**: statistically indistinguishable. Go neither beat the teacher nor
 regressed. Across both games, on correct search: **distillation ≥ self-play at
 fixed compute** ("≫" for chess, "≈" for 9×9 Go).
@@ -188,8 +192,11 @@ fixed compute** ("≫" for chess, "≈" for 9×9 Go).
 out to be an **inverted value-sign in its MCTS child selection**: it ranked
 children by the child's own-side-to-move value without negating to the parent's
 POV, so the search preferred the *opponent's* best reply, and more simulations
-made it worse. Fixed, the MuZero distill-init jumps from random to ~1,700 (still
-short of the teacher). Crucially the bug was **confined to the MuZero MCTS**: both
+made it worse. With that fixed, the MuZero distill-init read up to ~1,700 in
+20-game evals against depth-1 Stockfish. That number is **inconclusive** too:
+[PR #9](https://github.com/shehio/engine-distillation/pull/9) (31 Aug) fixed two
+more sign errors in the same search, and MuZero has not been rerun since.
+Crucially these bugs were **confined to the MuZero MCTS**: both
 self-play searches above (`wm_chess.mcts` and `distill_go.mcts`) negate to the
 parent POV correctly, so the chess and Go results here stand. A clean reminder
 that a "negative result" is only as trustworthy as the harness underneath it.
@@ -202,11 +209,11 @@ orchestrator are all still in the repo and still correct; only the
 "works in practice" claim needs the postmortem.
 
 Job manifest:
-[`infra-eks/k8s/job-selfplay.yaml`](https://github.com/shehio/world-models/blob/main/infra-eks/k8s/job-selfplay.yaml).
+[`infra-eks/k8s/job-selfplay.yaml`](https://github.com/shehio/engine-distillation/blob/main/infra-eks/k8s/job-selfplay.yaml).
 Entrypoint:
-[`infra-eks/entrypoint-selfplay.sh`](https://github.com/shehio/world-models/blob/main/infra-eks/entrypoint-selfplay.sh).
+[`infra-eks/entrypoint-selfplay.sh`](https://github.com/shehio/engine-distillation/blob/main/infra-eks/entrypoint-selfplay.sh).
 Orchestrator:
-[`infra-eks/run-selfplay.sh`](https://github.com/shehio/world-models/blob/main/infra-eks/run-selfplay.sh).
+[`infra-eks/run-selfplay.sh`](https://github.com/shehio/engine-distillation/blob/main/infra-eks/run-selfplay.sh).
 
 ## Why PCR
 
@@ -237,10 +244,10 @@ was offline anyway (operator laptop closed). Three follow-on facts
 that closed the runs:
 
 - **R1 v2**: eu-central-1 OD g6e.8xlarge `i-0a6c44e043b2d241e`.
-  Killed at ep 15 of 40. Would have cost ~$320 to finish on OD,
+  Killed after 17 of 40 epochs. Would have cost ~$320 to finish on OD,
   with low probability of beating ep 7's 2,209.
 - **R2 v2**: ap-northeast-1 spot g6e.8xlarge `i-008f0d7d3a15974b9`.
-  Killed at ep 22 of 30. Would have cost ~$5 to finish on spot;
+  Killed after 25 of 30 epochs. Would have cost ~$5 to finish on spot;
   killed for *information value*: ep 4 sims=4,000 was already the
   best deep-eval'd ckpt and later epochs were noise on sims=800.
 - **R2 v1 + R1 v1** were already complete and idle.
@@ -250,31 +257,32 @@ All trained checkpoints remain on S3 at
 Nothing is lost; the runs can resume from any saved epoch if a future
 hypothesis justifies it.
 
-**Update 2026-05-26 23:06 UTC: the 2,300 line is broken.** The
+**Update 2026-05-26 23:06 UTC: a 2,301 point estimate.** The
 "ep 14 sims=800 was the run's highest but never got a deep-eval" lead
 turned into the project's strongest measurement: **R2 v2 ep 14 at
-sims=4,000 vs UCI=1,800 = 2,301 Elo** [2,190, 2,601], 95% CI lower
-bound strictly above the prior peak (d10 ep 15 = 2,189). One last
-in-flight eval (R2 v2 ep 4 at sims=8,000 vs UCI=2,000) will give the
-tightest single CI of any chess measurement to date, landing within
-minutes. The two cheap follow-up evals were:
+sims=4,000 vs UCI=1,800 = 2,301 Elo** [2,190, 2,601], an interval that overlaps the prior peak measurement (d10 ep 15 = 2,189 [2,098, 2,354]). The follow-up R2 v2 ep 4 evaluation at sims=8,000 vs UCI=2,000
+subsequently returned 2,153 Elo [2,084, 2,235]. The two cheap follow-up evals were:
 
 | Eval | Instance | What it answers |
 |---|---|---|
-| sims=8,000 vs UCI=2,000 on **R2 v2 ep 4** | us-east-1 g6.4xlarge OD `i-04f84755196ee0163` (~$5) | Does deeper search on the top ckpt give a tighter CI? UCI=2,000 anchor keeps score near 0.5. _In final ~10 min as of 2026-05-26 22:30 UTC._ |
-| sims=4,000 vs UCI=1,800 on **R2 v2 ep 14** | us-east-1 g6.2xlarge OD `i-0b24ea8a7fdd7d149` (~$5) | R2 v2 ep 14 had the highest sims=800 of the run (2,055) but was never deep-eval'd. **Landed 2026-05-26 23:06 UTC: 2,301 Elo [2,190, 2,601], first project measurement with a 95% lower CI bound above 2,300.** |
+| sims=8,000 vs UCI=2,000 on **R2 v2 ep 4** | us-east-1 g6.4xlarge OD `i-04f84755196ee0163` (~$5) | Does deeper search on the top ckpt give a tighter CI? UCI=2,000 anchor keeps score near 0.5. Completed: **2,153 Elo [2,084, 2,235]**; see the experiments table. |
+| sims=4,000 vs UCI=1,800 on **R2 v2 ep 14** | us-east-1 g6.2xlarge OD `i-0b24ea8a7fdd7d149` (~$5) | R2 v2 ep 14 had the highest sims=800 of the run (2,055) but was never deep-eval'd. **Landed 2026-05-26 23:06 UTC: 2,301 Elo [2,190, 2,601], point estimate above 2,300; the confidence interval includes values below 2,300.** |
 
 Per-ckpt sims=800 evals normally fire via the
-[autoeval daemon](https://github.com/shehio/world-models/blob/main/infra-eks/daemons/wm-autoeval-daemon.sh)
+[autoeval daemon](https://github.com/shehio/engine-distillation/blob/main/infra-eks/daemons/wm-autoeval-daemon.sh)
 when the operator laptop is on; ckpts crossing 1,940 trigger a
 sims=4,000 deep-read via the
-[`wm-deep-eval-daemon`](https://github.com/shehio/world-models/blob/main/infra-eks/daemons/wm-deep-eval-daemon.sh).
-With the laptop currently offline, the two evals above were launched
+[`wm-deep-eval-daemon`](https://github.com/shehio/engine-distillation/blob/main/infra-eks/daemons/wm-deep-eval-daemon.sh).
+With the laptop offline at the time, the two evals above were launched
 as one-shot scripts.
 
 ## The 2,500 Ceiling: What's in the Way and Why
 
-**Verdict: with cosine LR, distillation has *not* saturated yet.** The
+**Later note:** the runs below were stopped and never resumed, and the
+[averages at the same setting](/experiments/#d10-vs-d15) show no clear gain from
+cosine LR. The text below is the 26 May reading.
+
+**Verdict at the time: with cosine LR, distillation has *not* saturated yet.** The
 2026-05-26 cosine numbers (R1 v2 ep 7 = 2,209 [2115, 2389]; R2 v2
 ep 4 = 2,285 [2177, 2554]) both clear the prior 2,189 ceiling, and
 R1 v2 has 25 more epochs left. The constant-LR write-up that said
@@ -286,9 +294,9 @@ have evidence we're climbing toward it, not stuck below it.
 
 | # | Lever | Estimated Δ Elo | Effort | Status |
 |---|---|---|---|---|
-| 1 | **Self-play RL** on top of distilled prior (self-play on a prior, à la Lc0/AlphaZero) | +200 to +500+ | Weeks of GPU + careful LR tuning | Ran on OD + gated (2026-05-29): **regresses ungated (→~1,730), holds but does NOT climb gated (~2,101)**. Signal too weak at 1-GPU data scale. See the [verdict update](#selfplay-od-verdict). |
+| 1 | **Self-play RL** on top of distilled prior (self-play on a prior, à la Lc0/AlphaZero) | +200 to +500+ | Weeks of GPU + careful LR tuning | Ran on OD + gated (2026-05-29): **regresses ungated (→~1,730), does NOT climb gated (one promotion, which measured 1,931)**. Signal too weak at 1-GPU data scale. See the [verdict update](#selfplay-od-verdict). |
 | 2 | **Higher eval sim count** (sims=16,000+) | +100 to +200 | $0 retraining, ~4× per-game time at eval | Untested above sims=4,000 |
-| 3 | **Finish R1 v2 (cosine d15)** | +0 to +100 | Currently 15/40 epochs; ~5 more days wallclock | In flight. Best so far = 2,209 at ep 7; could climb further. |
+| 3 | **Finish R1 v2 (cosine d15)** | +0 to +100 | Stopped after 17/40 epochs; ~5 more days wallclock | Stopped 2026-05-26, not resumed. Best = 2,209 at ep 7. |
 | 4 | **Re-eval R2 v2 ep 4 at 400-game count** | tightens CI (currently ±200 Elo) | One ~4h eval run (~$5) | Open. 2,285 point estimate is the project high but the CI is too wide to publish confidently. |
 | 5 | **Sharper teacher targets** (multipv=1 hard, or T=0.3 soft) | +50 to +150 | One retraining run (~$80) | Tested at small scale; not at full data scale. |
 | 6 | More data (100M+ positions) | Probably +0 to +50 (saturating) | New 200K+ game datagen + 60h training (~$300) | The 30M→46M step at constant LR gave 0 Elo, but the cosine d15 result suggests we hadn't actually used the 46M well; re-evaluate after R1 v2 finishes. |
@@ -302,11 +310,13 @@ missed via search, then train on those", which is *also* what carried
 Leela to ~3,600 over years of community self-play.
 
 **Update 2026-05-29:** this ranking predates *actually running* self-play. On
-OD it ran to completion and **regressed** (→~1,730); gated, it **holds** at
-~2,101 but doesn't climb (see the [verdict update](#selfplay-od-verdict)). At
+OD it ran to completion and **regressed** (→~1,730); gated, it
+doesn't climb either (its one promotion measured 1,931; see the
+[final gated run](#selfplay-gated-final)). At
 one-GPU data scale, self-play is no longer the clear path to 2,500; the
 distillation levers (cosine LR, deeper eval-side search) remain the reliable
-ones. The honest current ceiling is the distilled **~2,301**.
+ones. The honest current level is the distilled **~2,150** (best single
+reading 2,301).
 
 ### Order of operations
 
@@ -322,7 +332,7 @@ ones. The honest current ceiling is the distilled **~2,301**.
    stalls.
 3. Re-eval R2 v2 ep 4 at 400 games to tighten its CI before promoting
    2,285 to the headline number.
-4. Finish R1 v2 + R2 v2 (both in flight). Once they peak, run an
+4. Finish R1 v2 + R2 v2 (both stopped on 2026-05-26). Once they peak, run an
    eval-sims sweep on the top ckpt across sims = {800, 2,000, 4,000,
    8,000, 16,000, 32,000}.
 

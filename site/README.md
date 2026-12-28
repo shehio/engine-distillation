@@ -5,7 +5,7 @@ Dark monochromatic, JetBrains Mono, teal accent. Inspired by
 but redesigned around a single richer home page + four focused
 detail pages, with inline SVG diagrams instead of a card-only grid.
 
-Deployed to **https://shehio.github.io/world-models/** via the
+Deployed to **https://shehio.github.io/engine-distillation/** via the
 `.github/workflows/site.yml` workflow on every push that touches
 `site/`.
 
@@ -35,7 +35,7 @@ site/
 │   ├── vs-alphazero.md         full comparison + "what's literally identical"
 │   ├── vs-leela.md             comparison vs Leela Chess Zero
 │   ├── vs-muzero.md            comparison vs MuZero + the learned-dynamics leg
-│   ├── go.md                   9×9 Go distillation: 8×128 net, KataGo parity, ≥2,366 anchored Elo
+│   ├── go.md                   9×9 Go distillation: 8×128 net, KataGo teacher, results by color
 │   ├── next.md                 self-play loop status + roadmap
 │   ├── infra.md                EKS + bare-EC2 + multi-region quota
 │   └── failures.md             18 concrete bugs and their fixes
@@ -63,7 +63,7 @@ site/
 ```bash
 brew install hugo
 cd site
-hugo server         # http://localhost:1313/world-models/
+hugo server         # http://localhost:1313/engine-distillation/
 ```
 
 Production build (what the workflow does):

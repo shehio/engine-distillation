@@ -14,23 +14,32 @@ ran 2026-05-25 against KataGo at fixed visits:
 | ep 19 | 100 | KataGo @ v50 | 10/30 = 33% | −120 [−249, +8] |
 | ep 19 | 800 | KataGo @ v200 | 15/30 = 50% | 0 [−122, +122] |
 
-**Training trajectory: +325 Elo from ep 5 to ep 15, then plateau.**
-The 8×128 net reached parity with KataGo at 200 visits in 15 epochs
-and stayed there for the remaining 5 epochs.
+**This is not parity with KataGo, as this file used to say.**
+The per-game logs split by color, and the student lost every game it
+played as Black, 0 of 105 across all seven evals:
 
-**Sims sweep at ep 19**: sims=800 only added +23 Elo over sims=100
-(at the v200 anchor). Much smaller than the chess sims-amplification
-of +200+. Likely because (a) 9×9 has a smaller branching factor,
-(b) the agent's policy already matches the teacher's at the current
-strength.
+| ckpt | sims | opponent | as White | as Black |
+|---|---:|---|---:|---:|
+| ep 5 | 100 | KataGo @ v200 | 4/15 | 0/15 |
+| ep 11 | 100 | KataGo @ v200 | 14/15 | 0/15 |
+| ep 15 | 100 | KataGo @ v200 | 15/15 | 0/15 |
+| ep 15 | 100 | KataGo @ v400 | 13/15 | 0/15 |
+| ep 15 | 100 | KataGo @ v800 | 14/15 | 0/15 |
+| ep 19 | 800 | KataGo @ v200 | 15/15 | 0/15 |
+| ep 19 | 100 | KataGo @ v50 | 10/15 | 0/15 |
 
-**vs the original spike below**: +27 Elo at the same anchor (v50),
-+150 Elo at the harder v200 anchor. The 8×128 net on 1.236M
-positions is meaningfully stronger than the 4×64 spike on 5K
-positions. Most of the gain is the bigger network's capacity to
-fit the larger dataset.
+The 50% score reflects which color won, not equal strength, so the Elo gaps
+above should not be read as strength. The cause is not known yet.
 
-→ launcher: [`infra-eks/launchers/eval-go-9x9-8x128.sh`](https://github.com/shehio/world-models/blob/main/infra-eks/launchers/eval-go-9x9-8x128.sh)
+**Sims sweep at ep 19**: not measured. The +23 Elo reported here before
+compared ep 19 at sims=800 with ep 11's score at sims=100; no ep 19 eval at
+sims=100 against v200 exists.
+
+**vs the original spike below**: no Elo gain is claimed. The spike was
+evaluated against KataGo at 30 visits, not 50 or 200, and the color split
+distorts the newer scores.
+
+→ launcher: [`infra-eks/launchers/eval-go-9x9-8x128.sh`](https://github.com/shehio/engine-distillation/blob/main/infra-eks/launchers/eval-go-9x9-8x128.sh)
 → checkpoints: `s3://wm-chess-library-594561963943/go-9x9-mpv8-gpu-v400-20260521T1230Z/checkpoints/9x9-8x128-20260522T0625Z/`
 
 ---

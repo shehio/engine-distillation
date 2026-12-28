@@ -15,8 +15,8 @@ aliases:
 | Domain | board games **and** Atari, RT-pixels-in, no rules engine | board games only, rules engine is canonical |
 | Networks | three: **representation** *h* (obs → latent) + **dynamics** *g* (latent + action → next latent + reward) + **prediction** *f* (latent → policy + value) | one: AlphaZero-family ResNet (state → policy + value) |
 | MCTS | runs over the *learned* dynamics function, not the true environment | runs over `python-chess` / `GoBoard`: the real, deterministic env |
-| Training compute (board games) | similar order to AlphaZero: thousands of TPUs × days | 1 GPU per training run, ~16 GPU-hours |
-| Peak Elo (chess) | ~3,500 (matches AlphaZero) | 2,301 wide-CI / 2,153 tight-CI |
+| Training compute (board games) | similar order to AlphaZero: thousands of TPUs × days | 1 GPU per training run, 18 GPU-hours to the ep 14 ckpt |
+| Peak Elo (chess) | ~3,500 (matches AlphaZero) | 2,153 tight-CI / 2,301 best single reading |
 | Rules knowledge | **none**: discovers legality, capture, checkmate from data | full python-chess legality + termination |
 
 ## What MuZero Adds Over AlphaZero
@@ -102,7 +102,7 @@ We don't have any of that. Our network outputs a per-position policy
 and a single scalar value; that's it. KataGo's paper documented ~9×
 efficiency gains over vanilla AlphaZero from adding aux heads of
 exactly this flavor ([see vs-Lc0 page](/vs-leela/)).
-[We've plumbed the architecture](https://github.com/shehio/world-models/blob/main/experiments/distill-go/src/distill_go/network.py)
+[We've plumbed the architecture](https://github.com/shehio/engine-distillation/blob/main/experiments/distill-go/src/distill_go/network.py)
 for KataGo-style aux heads on the Go side but haven't enabled them in
 a real run yet.
 
@@ -121,7 +121,7 @@ the network's *own* search distribution. MCTS's blind spots (where
 priors disagree with deep MCTS) are exactly the positions where
 self-play would help most, and exactly the positions Stockfish's
 labels can't directly inform. That's the residual gap between
-distill ceiling (2,300-ish) and Lc0's 3,600+. The self-play attempts
+distill ceiling (about 2,150 here) and Lc0's 3,600+. The self-play attempts
 documented on the [what's next](/next/#selfplay-postmortem) page
 target that gap.
 

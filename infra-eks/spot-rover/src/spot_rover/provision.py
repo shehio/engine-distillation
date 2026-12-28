@@ -79,17 +79,15 @@ def apply(
             cluster_created=False, job_applied=False, log=log,
         )
 
-    # eksctl create cluster also configures kubectl. Be explicit anyway in
-    # case the user's kube-config is shared across regions.
-    context = f"{cluster_name}.{region}.eksctl.io"
+    # eksctl create cluster also configures kubectl, but its context name
+    # depends on the AWS identity that ran it. Add one under a fixed name.
     _run(
         ["aws", "eks", "update-kubeconfig",
-         "--name", cluster_name, "--region", region],
+         "--name", cluster_name, "--region", region, "--alias", cluster_name],
         log, dry_run,
     )
     rc = _run(
-        ["kubectl", "--context", f"iam-root-account@{context}",
-         "apply", "-f", str(job_path)],
+        ["kubectl", "--context", cluster_name, "apply", "-f", str(job_path)],
         log, dry_run,
     )
     job_applied = (rc == 0)

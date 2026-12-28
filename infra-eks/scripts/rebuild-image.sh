@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Trigger the wm-chess-image CodeBuild project and wait for SUCCEEDED.
 #
-# CodeBuild's source is `shehio/world-models` on GitHub — it does its
+# CodeBuild's source is `shehio/engine-distillation` on GitHub — it does its
 # own checkout. So if you want the image to include local changes,
 # push them to `main` FIRST, then run this.
 #

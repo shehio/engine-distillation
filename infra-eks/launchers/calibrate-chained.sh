@@ -11,6 +11,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-2
 LAUNCH_REGION=us-east-1
@@ -27,7 +31,7 @@ STAMP=$(date -u +%Y%m%dT%H%MZ)
 KEY_A=s3://$S3_BUCKET/go-calibration/chain-${STAMP}-A-katago-v1-vs-gnugo.txt
 KEY_B=s3://$S3_BUCKET/go-calibration/chain-${STAMP}-B-katago-v200-vs-v1.txt
 LOG_KEY=s3://$S3_BUCKET/go-calibration/chain-${STAMP}.log
-CALIB_RAW=https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-go/scripts/calibrate.py
+CALIB_RAW=https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/calibrate.py
 
 USER_DATA=$(cat <<EOF
 #!/bin/bash

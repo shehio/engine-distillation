@@ -193,7 +193,16 @@ def main() -> int:
         flush=True,
     )
 
-    if args.execute and result.cluster_created and result.job_applied:
+    if args.execute and result.cluster_created:
+        if not result.job_applied:
+            print(
+                f"\nERROR: the Job was not applied, but cluster {rendered.cluster_name} is up "
+                f"and billing. Fix the error above and run:\n"
+                f"  kubectl --context {rendered.cluster_name} apply -f {result.job_yaml_path}\n"
+                f"or delete the cluster:\n"
+                f"  eksctl delete cluster --name {rendered.cluster_name} --region {rendered.region}",
+                flush=True,
+            )
         deployment = Deployment(
             deployment_id=rendered.cluster_name,
             workload=cfg["workload"],
@@ -203,6 +212,7 @@ def main() -> int:
             instance_type=rendered.primary_instance_type,
             primary_az=rendered.az,
             fallback_instance_types=list(rendered.fallback_instance_types),
+            notes="" if result.job_applied else "cluster is up but the Job was not applied",
         )
         uri = upsert(
             deployment,

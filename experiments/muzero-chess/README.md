@@ -17,8 +17,8 @@ Schrittwieser et al. 2019. Board encoding (19 planes), the 8×8×73 move
 encoding, and the eval arena all come from `wm_chess`.
 
 Narrative + comparison to the distillation results:
-[vs MuZero](https://shehio.github.io/world-models/vs-muzero/) ·
-[negative-results postmortem](https://shehio.github.io/world-models/experiments/#selfplay-muzero-negative).
+[vs MuZero](https://shehio.github.io/engine-distillation/vs-muzero/) ·
+[postmortem](https://shehio.github.io/engine-distillation/experiments/#selfplay-muzero-negative).
 
 ## Two modes
 
@@ -33,13 +33,20 @@ Narrative + comparison to the distillation results:
    Root eval starts at teacher strength by construction; the question is
    whether search over the learned g preserves it.
 
-## Results (negative, at 1-GPU compute)
+## Results (inconclusive)
+
+Every run below dates from 27 to 30 May 2026, before
+[PR #9](https://github.com/shehio/engine-distillation/pull/9) (31 August) fixed
+two more sign errors in this package's MCTS: an inverted virtual loss, and a
+negated edge reward that made the search avoid checkmate. The evals were 20
+or 30 games each, against Stockfish capped at depth 1. Nothing has been rerun since,
+so these numbers do not show what MuZero can or cannot do here.
 
 | Run | Result |
 |---|---|
-| From-scratch, 64-ch latent, sims=400, ~200 iters on one L4 | capped **~700–900 Elo** vs SF UCI=1,350 — compute-starved without a teacher |
+| From-scratch, 64-ch latent, sims=400, ~200 iters on one L4 | read **~700–900 Elo** vs SF UCI=1,350 |
 | Distill-init v1 | collapsed under MCTS (0/30 vs Stockfish at sims=800) while the distill loss plateaued — unrolled latents drift off the manifold the frozen f understands |
-| Distill-init, after the MCTS sign-bug fix | **~1,700 Elo** — a real net, but still short of the ~2,101 teacher on the same harness |
+| Distill-init, after the first MCTS sign fix (30 May) | up to **~1,700 Elo** at depth 1; not comparable with the teacher's ~2,101, which was measured at depth 8 |
 
 The v1 collapse was partly an **inverted value-sign in MCTS child
 selection** (fixed in `mcts.py`: children are ranked from the parent's
@@ -47,7 +54,7 @@ POV, negamax-style). Levers added while chasing the rest of the gap:
 `latent_loss_weight` / `pred_loss_weight`, paper-faithful
 `dynamics_grad_scale=0.5`, and `g_output_relu` (keep g's latents on the
 teacher trunk's post-ReLU manifold). See the
-[postmortem](https://shehio.github.io/world-models/experiments/#selfplay-muzero-negative)
+[postmortem](https://shehio.github.io/engine-distillation/experiments/#selfplay-muzero-negative)
 for the full story.
 
 ## Layout

@@ -8,8 +8,8 @@ PUCT-MCTS, ResNet policy/value head.
 *distilled* teacher (~2,101 Elo on the standard eval harness at
 sims=800), self-play RL is a negative result at one-GPU compute: the
 ungated loop **regresses to ~1,730** [1,656, 1,797], and the gated loop
-(AlphaGo-Zero arena gating) **holds ~2,101 but doesn't climb** — no
-candidate clears the promotion threshold. Full numbers in the repo-root
+(AlphaGo-Zero arena gating) **doesn't climb**: the full 24h run promoted
+one candidate, which then measured 1,931 [1,862, 2,011]. Full numbers in the repo-root
 [`EXPERIMENTS_LOG.md`](../../EXPERIMENTS_LOG.md).
 
 ## What AlphaZero is
