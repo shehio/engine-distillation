@@ -30,10 +30,10 @@ python -c "import torch; print('cuda available:', torch.cuda.is_available())"
 
 # curl+tar (no git in the pytorch runtime base image; see entrypoint-muzero-chess.sh).
 if [ ! -d "$WORK_REPO" ]; then
-    echo "[fetch] world-models main → $WORK_REPO"
-    curl -fsSL https://github.com/shehio/world-models/archive/refs/heads/main.tar.gz -o /tmp/wm.tar.gz
-    tar -xzf /tmp/wm.tar.gz -C /tmp/
-    mv /tmp/world-models-main "$WORK_REPO"
+    echo "[fetch] engine-distillation ${CODE_REF:-main} → $WORK_REPO"
+    curl -fsSL "https://github.com/shehio/engine-distillation/archive/${CODE_REF:-main}.tar.gz" -o /tmp/wm.tar.gz
+    mkdir -p "$WORK_REPO"
+    tar -xzf /tmp/wm.tar.gz -C "$WORK_REPO" --strip-components=1
     rm -f /tmp/wm.tar.gz
 fi
 

@@ -4,8 +4,8 @@
 # Mirrors wm-d15-30m-handoff-daemon.sh, scoped to the Go GPU pipeline:
 #
 #   1. Poll the Go GPU datagen Job (wm-go-gpu-9x9) until COMPLETIONS=4/4.
-#   2. Merge all shards_partial/pod-*/worker_*_chunk_*.npz into one
-#      merged/data.npz on S3, using the Go-native merge.py (the chess
+#   2. Merge all shards/pod-*/worker_*_chunk_*.npz into one
+#      merged/data.npz on S3, using the Go-native merge_cloud.py (the chess
 #      streaming merge_chunks.py expects a different on-disk layout).
 #   3. Fire infra-eks/launchers/go-gpu-train.sh to launch a g6e.xlarge
 #      bare-EC2 training run on the merged dataset.
@@ -29,7 +29,8 @@ INTERVAL_SEC=${INTERVAL_SEC:-60}
 
 # Overridable so the daemon can re-target without code edits.
 REGION=${REGION:-us-east-1}
-KUBECTL_CTX=${KUBECTL_CTX:-iam-root-account@wm-go-gpu-use1.us-east-1.eksctl.io}
+CLUSTER=${CLUSTER:-wm-go-gpu-use1}
+KUBECTL_CTX=${KUBECTL_CTX:-$CLUSTER}
 JOB_NAME=${JOB_NAME:-wm-go-gpu-9x9}
 COMPLETIONS=${COMPLETIONS:-4}
 S3_BUCKET=${S3_BUCKET:-wm-chess-library-594561963943}
@@ -47,6 +48,10 @@ wait_for_datagen_complete() {
         log "[1/3] datagen already marked done (state file present)"
         return 0
     fi
+    # Name the context ourselves: eksctl's own context name depends on which AWS
+    # identity created the cluster.
+    aws eks update-kubeconfig --region "$REGION" --name "$CLUSTER" \
+        --alias "$KUBECTL_CTX" >/dev/null || { log "[1/3] no access to cluster $CLUSTER"; exit 1; }
     log "[1/3] waiting for $JOB_NAME to reach $COMPLETIONS/$COMPLETIONS succeeded"
     while true; do
         if [ -f "$STOP_FILE" ]; then log "stop file found, exiting"; exit 0; fi
@@ -63,8 +68,8 @@ wait_for_datagen_complete() {
 }
 
 # Step 2: merge all per-pod chunks locally and push merged/data.npz to S3.
-# The Go layout is flat (shards_partial/pod-N/worker_NN_chunk_NNNN.npz) —
-# no `chunks/` subdir like chess — so we use distill_go's own merge.py.
+# The Go layout is flat (shards/pod-N/worker_NN_chunk_NNNN.npz), with no
+# `chunks/` subdir like chess, so we use distill-go's own merge_cloud.py.
 # Peak RAM is bounded by total dataset size (16k games × 9x9 × 4 planes
 # ≈ ~2-4 GB for 9x9). Comfortable on the laptop running this daemon.
 wait_for_merge_complete() {
@@ -81,28 +86,19 @@ wait_for_merge_complete() {
     fi
 
     local work=$STATE_DIR/merge-work
-    mkdir -p "$work/chunks"
-    log "[2/3] syncing shards_partial/ → $work/chunks/ (flattened)"
-    # Flatten pod-N/worker_*.npz → chunks/pod-N_worker_*.npz so merge.py
-    # sees them as one dir (it requires the worker_*_chunk_*.npz naming
-    # and ignores subdirectories).
-    aws s3 sync "s3://$S3_BUCKET/$S3_PREFIX/shards_partial/" "$work/raw/" \
+    mkdir -p "$work"
+    # Every pod has finished by now, so the chunks are in shards/ (each pod
+    # deletes its shards_partial/ copy once the final upload is done). Keep the
+    # pod-N/ directories: worker indices repeat across pods.
+    log "[2/3] syncing shards/ → $work/raw/"
+    aws s3 sync "s3://$S3_BUCKET/$S3_PREFIX/shards/" "$work/raw/" \
         --region "$REGION" --no-progress
-    # The merge.py regex is anchored ^worker_..., so reuse the file
-    # names directly. Per-pod prefix is unnecessary — chunks are
-    # disambiguated by worker idx (pod-N seeded BASE_SEED + N*1000 so
-    # worker idx ranges differ between pods).
-    find "$work/raw" -name "worker_*_chunk_*.npz" -print0 \
-        | xargs -0 -I{} ln -sf {} "$work/chunks/"
 
-    log "[2/3] running distill_go merge.py"
+    log "[2/3] running distill-go merge_cloud.py"
     (
         cd "$REPO_ROOT/experiments/distill-go" \
-        && uv run python -c "
-from distill_go.merge import merge_chunks
-m = merge_chunks('$work/chunks', '$work/data.npz')
-print('merged:', m)
-"
+        && uv run python scripts/merge_cloud.py \
+            --shards-root "$work/raw" --out "$work/data.npz"
     ) 2>&1 | tee -a "$LOG"
 
     if [ ! -f "$work/data.npz" ]; then

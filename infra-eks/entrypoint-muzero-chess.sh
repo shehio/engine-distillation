@@ -47,11 +47,11 @@ python -c "import torch; print('cuda available:', torch.cuda.is_available(), 'de
 # runtime base image strips git, and installing it via apt costs ~30s of
 # metadata fetch we'd rather not pay every cold start.
 if [ ! -d "$WORK_REPO" ]; then
-    echo "[fetch] world-models main → $WORK_REPO (curl + tar; no git in image)"
+    echo "[fetch] engine-distillation ${CODE_REF:-main} → $WORK_REPO (curl + tar; no git in image)"
     TAR=/tmp/world-models.tar.gz
-    curl -fsSL https://github.com/shehio/world-models/archive/refs/heads/main.tar.gz -o "$TAR"
-    tar -xzf "$TAR" -C /tmp/
-    mv /tmp/world-models-main "$WORK_REPO"
+    curl -fsSL "https://github.com/shehio/engine-distillation/archive/${CODE_REF:-main}.tar.gz" -o "$TAR"
+    mkdir -p "$WORK_REPO"
+    tar -xzf "$TAR" -C "$WORK_REPO" --strip-components=1
     rm -f "$TAR"
 fi
 

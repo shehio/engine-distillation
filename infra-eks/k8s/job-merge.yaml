@@ -1,8 +1,9 @@
 # Merge Job — runs after wm-chess-gen completes.
 #
 # This is a single-pod Job (parallelism=1). It pulls every shard from
-# s3://$S3_BUCKET/$S3_PREFIX/shards/, concatenates them via the existing
-# merge_shards.py, and uploads the merged dataset back to
+# s3://$S3_BUCKET/$S3_PREFIX/shards/ (and shards_partial/ for pods that never
+# finished), concatenates them via merge_chunks.py, and uploads the merged
+# dataset back to
 # s3://$S3_BUCKET/$S3_PREFIX/merged/.
 #
 # Triggered by run.sh after `kubectl wait --for=condition=complete job/wm-chess-gen`.
@@ -39,11 +40,11 @@ spec:
             - name: S3_PREFIX
               value: PLACEHOLDER_PREFIX
             - name: N_PODS
-              value: "8"
+              value: "PLACEHOLDER_N_PODS"
             - name: MULTIPV
-              value: "8"
+              value: "PLACEHOLDER_MULTIPV"
             - name: T_PAWNS
-              value: "1.0"
+              value: "PLACEHOLDER_T_PAWNS"
           resources:
             requests:
               cpu: "2"

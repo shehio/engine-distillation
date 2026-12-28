@@ -13,6 +13,10 @@
 
 set -euo pipefail
 
+# Commit the instance fetches its scripts from: this checkout's HEAD, which must
+# already be pushed. Override with a branch or SHA if needed.
+CODE_REF=${CODE_REF:-$(git -C "$(dirname "$0")" rev-parse HEAD)}
+
 ACCOUNT_ID=594561963943
 IMAGE_REGION=us-east-2
 LAUNCH_REGION=us-east-1
@@ -35,7 +39,7 @@ PACHI_ANCHOR_ELO=${PACHI_ANCHOR_ELO:-1900}  # 1000 playouts is weaker than 5000
 STAMP=$(date -u +%Y%m%dT%H%MZ)
 RESULT_KEY=s3://$S3_BUCKET/go-calibration/pachi-katago-v${KATAGO_VISITS}-vs-pachi-${PACHI_PLAYOUTS}p-${STAMP}.txt
 LOG_KEY=s3://$S3_BUCKET/go-calibration/pachi-katago-v${KATAGO_VISITS}-vs-pachi-${PACHI_PLAYOUTS}p-${STAMP}.log
-CALIB_RAW=https://raw.githubusercontent.com/shehio/world-models/main/experiments/distill-go/scripts/calibrate.py
+CALIB_RAW=https://raw.githubusercontent.com/shehio/engine-distillation/$CODE_REF/experiments/distill-go/scripts/calibrate.py
 
 USER_DATA=$(cat <<EOF
 #!/bin/bash
