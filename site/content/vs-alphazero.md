@@ -80,8 +80,8 @@ about which knob controls the ceiling:
   eval budget, not the model.
 - **data** (30M vs 5M positions) → worth about +199 Elo.
 - **self-play** → the prior-plus-self-play idea (Lc0 / AlphaZero) on top of
-  an engine-distilled prior, on a single GPU. It regressed ungated and held
-  without climbing when gated.
+  an engine-distilled prior, on a single GPU. It regressed ungated and did
+  not climb when gated either.
 
 If we had AZ's compute we wouldn't run these experiments; we'd just
 do AZ's thing and report ~3,500 Elo. The interesting question for a
